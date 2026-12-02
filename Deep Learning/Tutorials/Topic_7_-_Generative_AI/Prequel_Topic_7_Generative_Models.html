@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 7 Prequel — Generative Models in One Idea</title>
+<meta name="description" content="AIT-204 Topic 7 prequel: VAEs, diffusion, GANs, evaluation and provenance in plain language, before the lecture.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbfaf6; --card:#ffffff; --ink:#1d2433; --muted:#5b6475; --line:#e4e1d8;
+  --blue:#2563eb; --orange:#d97706; --green:#15803d; --purple:#7c3aed; --red:#dc2626; --teal:#0f766e;
+  --tint:#f3f0ff; --chip:#eef2ff;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151c; --card:#1a1f29; --ink:#e8eaf0; --muted:#9aa3b5; --line:#2c3341;
+    --blue:#6b9bff; --orange:#f0a443; --green:#4cc27a; --purple:#a98bff; --red:#ff6b6b; --teal:#3cc4b4;
+    --tint:#231d38; --chip:#1e2740;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12151c; --card:#1a1f29; --ink:#e8eaf0; --muted:#9aa3b5; --line:#2c3341;
+  --blue:#6b9bff; --orange:#f0a443; --green:#4cc27a; --purple:#a98bff; --red:#ff6b6b; --teal:#3cc4b4;
+  --tint:#231d38; --chip:#1e2740;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:Inter,"Helvetica Neue",Arial,sans-serif;font-size:17px;line-height:1.6}
+.wrap{max-width:900px;margin:0 auto;padding:40px 16px 80px}
+.kicker{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--purple);font-weight:700}
+h1{font-size:clamp(30px,6vw,48px);line-height:1.1;margin:.25em 0 .3em;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(22px,4vw,28px);margin:2.2em 0 .4em;font-weight:700;letter-spacing:-.01em}
+h2 .n{color:var(--purple);margin-right:.35em}
+p{margin:.6em 0}
+.lede{font-size:clamp(18px,2.6vw,21px);color:var(--muted)}
+.big{font-family:"Source Serif 4",Georgia,serif;font-style:italic;font-size:clamp(22px,3.6vw,30px);line-height:1.35;
+  border-left:5px solid var(--purple);padding:.2em 0 .2em .8em;margin:1.2em 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+svg text{font-family:Inter,Arial,sans-serif}
+/* attention demo */
+.sentence{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+.tok{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 11px;font:600 16px Inter,sans-serif;cursor:pointer;position:relative;transition:background .2s,border-color .2s}
+.tok:hover{border-color:var(--blue)}
+.tok.q{border-color:var(--blue);background:var(--chip)}
+.tok .bar{position:absolute;left:0;bottom:-8px;height:5px;border-radius:3px;background:var(--orange);transition:width .35s}
+.switch{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:600 14px Inter,sans-serif;cursor:pointer}
+.btn.on{background:var(--purple);border-color:var(--purple);color:#fff}
+.readout{min-height:48px;font-size:15px;color:var(--muted);margin-top:16px}
+.readout b{color:var(--ink)}
+/* heads */
+.heads{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:640px){.heads{grid-template-columns:1fr}}
+.head{border-radius:12px;padding:14px;border:2px solid}
+.head h4{margin:0 0 4px;font-size:16px}
+/* archetypes */
+.arch{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:720px){.arch{grid-template-columns:1fr}}
+.arch .card{margin:0;border-width:2px}
+.arch h3{margin:.1em 0 .1em;font-size:20px}
+.mask{display:grid;grid-template-columns:repeat(5,14px);gap:3px;margin:10px 0}
+.mask span{width:14px;height:14px;border-radius:3px;background:var(--line)}
+/* checklist */
+.sessions{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media (max-width:640px){.sessions{grid-template-columns:1fr}}
+.sess{border-left:4px solid var(--purple);background:var(--card);border-radius:0 12px 12px 0;padding:12px 14px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sess .when{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--purple)}
+code{font-family:"DejaVu Sans Mono",Menlo,Consolas,monospace;font-size:.88em;background:var(--chip);padding:1px 5px;border-radius:5px}
+.order{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.seat{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.seat .w{border:2px solid var(--line);border-radius:8px;padding:4px 10px;font-weight:600;background:var(--card)}
+.seat .p{font-size:12px;color:var(--purple);font-weight:700;opacity:0;transition:opacity .3s}
+.showpos .seat .p{opacity:1}
+.theme{position:fixed;top:12px;right:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px Inter,sans-serif;cursor:pointer;z-index:5}
+footer{margin-top:3em;color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:16px}
+/* controls + meters (Topic 6 prequel) */
+.ctl{display:grid;grid-template-columns:220px 1fr 90px;gap:12px;align-items:center;margin:10px 0}
+.ctl label{font-weight:600;font-size:15px}
+.ctl output{font:700 15px "DejaVu Sans Mono",Menlo,Consolas,monospace;text-align:right;color:var(--purple)}
+.ctl input[type=range]{width:100%;accent-color:var(--purple)}
+.ctl input[type=number],.ctl input[type=text]{grid-column:2 / 4;width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 10px;font:500 15px Inter,sans-serif}
+@media (max-width:640px){.ctl{grid-template-columns:1fr 70px}.ctl label{grid-column:1 / 3}.ctl input[type=number],.ctl input[type=text]{grid-column:1 / 3}}
+.meter{display:grid;grid-template-columns:220px 1fr 90px;gap:12px;align-items:center;margin:8px 0}
+.meter .mlab{font-size:14px;color:var(--muted);font-weight:600}
+.meter .track{height:16px;border-radius:8px;background:var(--line);overflow:hidden}
+.meter .fill{height:100%;border-radius:8px;width:0;transition:width .3s}
+.meter .mval{font:700 15px "DejaVu Sans Mono",Menlo,Consolas,monospace;text-align:right}
+@media (max-width:640px){.meter{grid-template-columns:1fr 80px}.meter .mlab{grid-column:1 / 3}}
+.w{border:2px solid var(--line);border-radius:10px;padding:6px 11px;font:600 16px Inter,sans-serif;background:var(--card)}
+.w.sent{border-color:var(--green);color:var(--green);background:transparent}
+.w.next{border-color:var(--orange);color:var(--orange);border-style:dashed}
+.w.hid{background:var(--line);border-color:var(--line)}
+.tok.blank{border-style:dashed;border-color:var(--blue);color:var(--blue)}
+.tok.opt{font-weight:500}
+
+.btn:disabled{opacity:.45;cursor:default}
+.tok:disabled{color:var(--ink)}
+.ctl.narrow{grid-template-columns:40px 1fr 64px}
+</style>
+</head>
+<body>
+<button class="theme" id="theme" aria-label="Toggle light or dark theme">◐ Theme</button>
+<div class="wrap">
+
+<div class="kicker">AIT-204 · Topic 7 · Before the lecture · ~12 min</div>
+<h1>Generative models in one idea: learn the shape of the data well enough to make more of it</h1>
+<p class="lede">Every model so far in this course has been a <b>judge</b>. It looked at something and gave a verdict: a number, a class, the next word. This topic flips the job. A generative model is an <b>artist</b>. Nobody hands it a question; you ask it to <i>show you a new one</i>, a face, a digit, a sound, that never existed but looks as if it belongs with the real ones. This page gives you the whole topic in plain language. The lecture and the four sessions add the math and the code.</p>
+
+<h2><span class="n">1</span>Judges and artists</h2>
+<p>A judge only has to learn where the borders are: this side is <i>cat</i>, that side is <i>dog</i>. An artist has to learn the whole landscape: where real cats live, how common each kind is, and what lies between them. In math, the judge learns p(y | x). The artist learns p(x) itself, the <b>data distribution</b>, and then <i>samples</i> from it.</p>
+<p class="big">A generative model is a recipe for turning random numbers into things that look real.</p>
+<p>Every family in this topic starts from the same ingredient, a handful of random numbers from a bell curve. They differ in how they turn that noise into a picture, and that difference decides what each is good at.</p>
+<div class="card">
+  <div class="switch" role="group" aria-label="Choose a family" id="fams">
+    <button class="btn on" data-f="vae">VAE</button>
+    <button class="btn" data-f="gan">GAN</button>
+    <button class="btn" data-f="ddpm">Diffusion</button>
+    <button class="btn" data-f="ar">Autoregressive</button>
+    <button class="btn" data-f="flow">Flow</button>
+  </div>
+  <div class="readout" id="famout"></div>
+</div>
+<p><span class="muted">This topic builds the first three. You already met the fourth: GPT is an autoregressive generator of text.</span></p>
+
+<h2><span class="n">2</span>The VAE: describe anything with two numbers, then draw it back</h2>
+<p>Imagine a police sketch artist with an odd rule: the witness may only give <b>two numbers</b>. The artist has to agree with the witness on what those numbers mean, so that any description turns into a sensible face. That shared agreement is the <b>latent space</b>, and the two halves of a variational autoencoder are the witness (the <b>encoder</b>, which turns an image into numbers) and the artist (the <b>decoder</b>, which turns numbers back into an image).</p>
+<div class="card">
+  <b>Try it.</b> <span class="muted">This toy decoder paints one soft blob. Its two latent numbers turned out to mean “left–right” and “up–down”. Nobody told it that; training discovered it.</span>
+  <div class="grid2" style="align-items:center">
+    <div>
+      <div class="ctl narrow"><label for="z1">z₁</label><input type="range" id="z1" min="-250" max="250" value="-80"><output id="z1v"></output></div>
+      <div class="ctl narrow"><label for="z2">z₂</label><input type="range" id="z2" min="-250" max="250" value="60"><output id="z2v"></output></div>
+      <div class="switch"><button class="btn" id="zrand">Random z ~ N(0, I)</button><button class="btn" id="zwalk">Walk from A to B</button></div>
+    </div>
+    <canvas id="vaecv" width="240" height="240" style="width:240px;height:240px;border-radius:12px;border:1px solid var(--line);image-rendering:pixelated;justify-self:center"></canvas>
+  </div>
+  <div class="readout" id="r2"></div>
+</div>
+<p>Two forces shape that space during training. <b>Reconstruction</b> says: whatever numbers you choose, the artist must be able to draw the original back. The <b>KL term</b> says: keep everyone's numbers near the middle of a shared map, a standard bell curve. Without it, every image grabs its own far-off corner, and a random point on the map lands in empty space. With too much of it, every image gets the same address and the sketch carries no information.</p>
+<div class="card">
+  <b>Try it.</b> <span class="muted">Where do the codes of 120 training images land? The dashed circle is where random samples land.</span>
+  <div class="switch" role="group" id="betas">
+    <button class="btn" data-b="0">No KL (β = 0)</button>
+    <button class="btn on" data-b="1">Balanced (β = 1)</button>
+    <button class="btn" data-b="30">Too much KL (β = 30)</button>
+  </div>
+  <svg id="betasvg" viewBox="0 0 520 220" width="100%" role="img" aria-label="Latent codes and the prior circle"></svg>
+  <div class="readout" id="rbeta"></div>
+</div>
+<p><span class="muted">→ Session 1: you'll write the reparameterization trick, the KL term and the ELBO, then train all three of these and measure them.</span></p>
+
+<h2><span class="n">3</span>Diffusion: ink spreading in water, played backwards</h2>
+<p>Drop ink into a glass of water and it spreads until the water is evenly tinted. That direction is easy and needs no skill. Diffusion models learn the <b>reverse film</b>: starting from evenly tinted water, gather the ink back into a drop. Each frame of the reverse film is a small, easy correction, and a neural network learns to make it.</p>
+<p>The forward film is fixed math: add a little noise, a thousand times. The trick that makes training simple is that you can jump to any frame in one step. So training is a guessing game: <b>here is a noisy picture and how noisy it is; tell me which noise was added.</b> That's the whole loss.</p>
+<div class="card">
+  <b>Try it.</b> <span class="muted">600 points from 8 “islands”. Slide the timestep to add noise. Then press <i>Denoise</i>: the reverse film, using the exact best guess of the noise at each step.</span>
+  <div class="ctl"><label for="tt">Timestep t</label><input type="range" id="tt" min="0" max="999" value="0"><output id="ttv"></output></div>
+  <div class="ctl"><label for="nst">Reverse steps</label><input type="range" id="nst" min="0" max="5" value="3"><output id="nstv"></output></div>
+  <div class="switch"><button class="btn" id="den">Denoise from pure noise</button><button class="btn" id="dreset">Reset</button></div>
+  <canvas id="difcv" width="520" height="300" style="width:100%;max-width:520px;border-radius:12px;border:1px solid var(--line);display:block;margin:8px auto"></canvas>
+  <div class="readout" id="r3"></div>
+</div>
+<p>Fewer reverse steps is faster but sloppier. The original sampler (DDPM) takes all 1,000; a smarter one (DDIM) jumps ahead in strides and gets close in 20 to 50. And if the model also learned with labels, you can steer it toward one island, or one kind of picture: that's <b>guidance</b>, the dial behind every text-to-image app.</p>
+<p><span class="muted">→ Session 2: the schedule, the one-jump formula and the noise-guessing loss. Session 3: the reverse step, DDIM, guidance, and a seed that makes every sample reproducible.</span></p>
+
+<h2><span class="n">4</span>GANs: the forger and the detective</h2>
+<p>A forger paints fakes; a detective tries to tell fakes from real paintings. Each gets better by beating the other. That arms race, a <b>generative adversarial network</b>, produced the first startlingly real faces. It also has a famous way to fail: the forger finds <i>one</i> painting the detective always accepts and paints nothing else.</p>
+<div class="card">
+  <div class="switch" role="group" id="gans">
+    <button class="btn on" data-g="ok">Healthy forger</button>
+    <button class="btn" data-g="col">Mode collapse</button>
+  </div>
+  <svg id="gansvg" viewBox="0 0 520 230" width="100%" role="img" aria-label="Real samples and generated samples"></svg>
+  <div class="readout" id="rgan"></div>
+</div>
+<p>Keeping that arms race balanced takes tricks (a gradient penalty, spectral normalization), and the instability is one reason VAEs and diffusion models took over much of the field.</p>
+
+<h2><span class="n">5</span>How do you grade an artist?</h2>
+<p>A judge is easy to grade: compare its answers to the answer key. An artist has no answer key. The standard move is to show both piles, real and generated, to a fixed, pre-trained image network, summarize each pile as a cloud of feature vectors, and measure how far apart the two clouds are. That distance is the <b>Fréchet Inception Distance</b> (FID). Lower is better.</p>
+<div class="card">
+  <b>Try it.</b> <span class="muted">Blue is the real cloud. Move and resize the generated cloud.</span>
+  <div class="ctl"><label for="fmx">Shift</label><input type="range" id="fmx" min="-200" max="200" value="80"><output id="fmxv"></output></div>
+  <div class="ctl"><label for="fsg">Spread</label><input type="range" id="fsg" min="10" max="250" value="100"><output id="fsgv"></output></div>
+  <svg id="fidsvg" viewBox="0 0 520 200" width="100%" role="img" aria-label="Two clouds and their distance"></svg>
+  <div class="readout" id="rfid"></div>
+</div>
+<p>Its partner, the <b>Inception Score</b>, asks two things of the generated pile alone: is each picture clearly <i>something</i>, and is the pile varied? Both scores have blind spots. A model that simply memorized its training set gets a near-perfect FID, and the Inception Score never looks at real data at all. Report them, and also look at the pictures.</p>
+<p><span class="muted">→ Session 4: you'll compute both by hand and in code, catch mode collapse and blur, and get fooled by memorization on purpose.</span></p>
+
+<h2><span class="n">6</span>Sign what you make</h2>
+<p>A tool that makes realistic pictures can also make convincing fakes. One partial defense is a <b>provenance manifest</b>: a small signed receipt that travels with each generated sample, saying <i>who</i> generated it, <i>with what model</i>, <i>when</i> and <i>with which settings</i>. Anyone with the public key can check that the receipt is untouched. The industry standard for this is C2PA.</p>
+<div class="card">
+  <b>Try it.</b> <span class="muted">This receipt is signed. Change any field and verify again.</span>
+  <div class="ctl"><label for="mseed">seed</label><input type="text" id="mseed" value="1234" autocomplete="off"></div>
+  <div class="ctl"><label for="msteps">denoising_steps</label><input type="text" id="msteps" value="50" autocomplete="off"></div>
+  <pre id="mpre" style="background:var(--chip);border-radius:10px;padding:12px;font-size:13px;overflow:auto;white-space:pre-wrap"></pre>
+  <div class="readout" id="r6"></div>
+</div>
+<p>Be precise about what a valid signature means. It proves that the key's owner vouched for these exact fields and that nothing changed since. It does <b>not</b> prove the picture is harmless or true, it does not survive a crop or a screenshot, and a picture <i>without</i> a receipt is not thereby real. Your GenStudio README has to say all of that plainly.</p>
+
+<h2><span class="n">7</span>Three artists, one table</h2>
+<div class="card" style="overflow:auto">
+<table style="width:100%;border-collapse:collapse;font-size:15px">
+<thead><tr style="text-align:left;border-bottom:2px solid var(--line)"><th></th><th style="color:var(--blue)">VAE</th><th style="color:var(--green)">Diffusion (DDPM)</th><th style="color:var(--red)">GAN</th></tr></thead>
+<tbody>
+<tr style="border-bottom:1px solid var(--line)"><td><b>Picture quality</b></td><td>often blurry</td><td>excellent</td><td>excellent, when it trains</td></tr>
+<tr style="border-bottom:1px solid var(--line)"><td><b>Variety</b></td><td>good</td><td>excellent</td><td>risk of mode collapse</td></tr>
+<tr style="border-bottom:1px solid var(--line)"><td><b>Sampling speed</b></td><td>one pass</td><td>many steps (20–1,000)</td><td>one pass</td></tr>
+<tr style="border-bottom:1px solid var(--line)"><td><b>Training</b></td><td>stable</td><td>stable</td><td>touchy</td></tr>
+<tr><td><b>Pick it for</b></td><td>a smooth latent map, compression, anomaly detection</td><td>the best samples, if you can wait</td><td>fast, sharp, narrow domains</td></tr>
+</tbody></table>
+</div>
+<p>GenStudio, your Topic 7 product, puts a VAE and a DDPM side by side on the same dataset, scores both, and signs every sample into Supabase. By the end of the four sessions you'll have written every piece of it in miniature.</p>
+
+<h2><span class="n">8</span>Bring these four questions to class</h2>
+<div class="sessions">
+  <div class="sess"><div class="when">Week 13 · Wednesday · Session 1</div><b>What goes wrong if a VAE forgets the KL term?</b><div class="small muted">Reparameterization, the ELBO, β → DQ 1, GenStudio build step 3</div></div>
+  <div class="sess"><div class="when">Week 13 · Friday · Session 2</div><b>Why does a diffusion model only ever guess the noise?</b><div class="small muted">Schedule, one-jump formula, ε-loss → DQ 2, build step 4</div></div>
+  <div class="sess"><div class="when">Week 14 · Wednesday · Session 3</div><b>Why can DDIM skip 980 of the 1,000 steps?</b><div class="small muted">Reverse step, DDIM, guidance, seeds → /sample_ddpm and its pytest</div></div>
+  <div class="sess"><div class="when">Week 14 · Friday · Session 4</div><b>How can a perfect FID be a bad sign?</b><div class="small muted">GANs, FID, IS, signed manifests → DQ 3–6, Evaluation and Sample Audit tabs</div></div>
+</div>
+
+<footer>AIT-204 Deep Learning · Topic 7 — Generative Models: VAEs, Diffusion &amp; Evaluation. Reading to pair with this page: Fundamentals of Deep Learning, chapter 10; Kingma and Welling, “Auto-Encoding Variational Bayes”; Ho, Jain and Abbeel, “Denoising Diffusion Probabilistic Models”; Rogge and Rasul, “The Annotated Diffusion Model.” The demos on this page are illustrations computed in your browser, not trained networks.</footer>
+</div>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  var root=document.documentElement, KEY="ait204-theme";
+  try{var t=localStorage.getItem(KEY); if(t) root.setAttribute("data-theme",t);}catch(e){}
+  $("theme").onclick=function(){
+    var dark=root.getAttribute("data-theme")==="dark"||(!root.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);
+    var n=dark?"light":"dark"; root.setAttribute("data-theme",n); try{localStorage.setItem(KEY,n);}catch(e){}
+    redrawAll();
+  };
+  function css(v){return getComputedStyle(root).getPropertyValue(v).trim();}
+  // seeded RNG + normals
+  function rng(seed){var s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+  function normal(r){var u=1-r(),v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  function onBtns(group,attr,fn){var bs=$(group).querySelectorAll(".btn");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(x){x.classList.remove("on");});b.classList.add("on");fn(b.getAttribute(attr));};});}
+
+  // 1 · families
+  var FAM={
+    vae:"<b>Variational autoencoder: the sketch artist.</b> Squeeze each image into a short, fuzzy code; learn to draw the image back from the code. To make something new, pick a random code and draw it. Fast (one pass), stable, smooth codes, but samples tend to be soft and blurry.",
+    gan:"<b>Generative adversarial network: the forger and the detective.</b> One network paints, another judges real versus fake, and they train against each other. One pass, very sharp pictures, but the training is a balancing act and can collapse onto a few favourites.",
+    ddpm:"<b>Diffusion model: ink in water, played backwards.</b> Bury the data under noise in a thousand small steps, and train a network to undo one step at a time. The best quality and variety of the three, at the price of many steps per sample.",
+    ar:"<b>Autoregressive model: one piece at a time.</b> Predict the next token (or pixel) from everything so far, then the next, and so on. You already know one: GPT. Exact likelihoods, but generating is sequential.",
+    flow:"<b>Normalizing flow: reversible origami.</b> A chain of invertible folds turns a bell curve into the data shape and back. Exact likelihoods and one-pass sampling, but every layer must be invertible, which limits the architecture."
+  };
+  onBtns("fams","data-f",function(f){$("famout").innerHTML=FAM[f];}); $("famout").innerHTML=FAM.vae;
+
+  // 2 · VAE toy decoder
+  var S=12, zcur=[-0.8,0.6], walkT=null;
+  function drawVAE(){
+    var c=$("vaecv"),g=c.getContext("2d"),cell=c.width/S;
+    var cx=6+zcur[0]*1.4, cy=6-zcur[1]*1.4, purple=css("--purple"), bg=css("--card");
+    g.fillStyle=bg; g.fillRect(0,0,c.width,c.height);
+    for(var i=0;i<S;i++)for(var j=0;j<S;j++){
+      var v=Math.exp(-((j+0.5-cx)*(j+0.5-cx)+(i+0.5-cy)*(i+0.5-cy))/(2*1.4*1.4));
+      g.globalAlpha=0.06+0.94*v; g.fillStyle=purple; g.fillRect(j*cell+1,i*cell+1,cell-2,cell-2);
+    }
+    g.globalAlpha=1;
+    $("z1v").textContent=zcur[0].toFixed(2); $("z2v").textContent=zcur[1].toFixed(2);
+    var far=Math.hypot(zcur[0],zcur[1]);
+    $("r2").innerHTML="z = ("+zcur[0].toFixed(2)+", "+zcur[1].toFixed(2)+") → a blob at column "+cx.toFixed(1)+", row "+cy.toFixed(1)+". "+
+      (far>2?"<b>This code is far from the middle of the map</b>: a random draw from N(0, I) would almost never land here.":"Nearby codes give nearby pictures: the map is smooth, so walking across it morphs one image into another.");
+  }
+  function setZ(a,b){zcur=[a,b];$("z1").value=Math.round(a*100);$("z2").value=Math.round(b*100);drawVAE();}
+  $("z1").oninput=$("z2").oninput=function(){if(walkT){clearInterval(walkT);walkT=null;}setZ($("z1").value/100,$("z2").value/100);};
+  var zr=rng(7); $("zrand").onclick=function(){setZ(normal(zr),normal(zr));};
+  $("zwalk").onclick=function(){var k=0;if(walkT)clearInterval(walkT);walkT=setInterval(function(){var a=k/30;setZ(-1.8+3.6*a,-1.6+3.2*a);if(++k>30){clearInterval(walkT);walkT=null;}},60);};
+
+  // 2b · beta and the latent map
+  var BETA={"0":{s:1.9,off:[1.3,-0.7],col:"--red",txt:"<b>No KL term.</b> Reconstructions are near perfect, but the codes spread far outside the circle. Random samples from N(0, I) only ever visit a small corner of the map, so they all look alike. In Session 1 this run scores KL ≈ 38 nats and a sample diversity of 0.6 (real data: about 2)."},
+            "1":{s:0.55,off:[0,0],col:"--green",txt:"<b>Balanced.</b> The codes fill the circle. Any random point decodes to a plausible image and the samples vary as much as the data does: KL ≈ 3 nats, diversity ≈ 1.9."},
+            "30":{s:0.02,off:[0,0],col:"--orange",txt:"<b>Too much KL: posterior collapse.</b> Every image gets the same address, the centre. The code carries no information, and every sample is the same blurry average blob: KL ≈ 0, diversity ≈ 0."}};
+  var curBeta="1";
+  function drawBeta(){
+    var B=BETA[curBeta],r=rng(3),s='',col=css(B.col),blue=css("--blue"),muted=css("--muted");
+    s+='<circle cx="140" cy="110" r="70" fill="'+blue+'" fill-opacity="0.07" stroke="'+blue+'" stroke-dasharray="5 4"/>';
+    for(var i=0;i<120;i++){var x=normal(r)*B.s+B.off[0],y=normal(r)*B.s+B.off[1];if(Math.abs(x)<3.6&&Math.abs(y)<2.8)s+='<circle cx="'+(140+x*35).toFixed(1)+'" cy="'+(110-y*35).toFixed(1)+'" r="3.2" fill="'+col+'" fill-opacity="0.65"/>';}
+    s+='<text x="300" y="70" font-size="13" fill="'+muted+'">dashed circle: where</text><text x="300" y="90" font-size="13" fill="'+muted+'">z ~ N(0, I) samples land</text>';
+    s+='<text x="300" y="130" font-size="15" fill="'+col+'" font-weight="700">dots: codes of training images</text>';
+    $("betasvg").innerHTML=s; $("rbeta").innerHTML=B.txt;
+  }
+  onBtns("betas","data-b",function(b){curBeta=b;drawBeta();});
+
+  // 3 · diffusion with the exact optimal denoiser for a mixture of 8 Gaussians
+  var T=1000, AB=[], a=1; for(var t=0;t<T;t++){a*=1-(1e-4+(0.02-1e-4)*t/(T-1));AB.push(a);}
+  var SP=0.25, C=[]; for(var k=0;k<8;k++)C.push([4*Math.cos(2*Math.PI*k/8),4*Math.sin(2*Math.PI*k/8)]);
+  var r3=rng(11), X0=[], E=[]; for(var i=0;i<600;i++){var kk=Math.floor(r3()*8);X0.push([C[kk][0]+SP*normal(r3),C[kk][1]+SP*normal(r3)]);E.push([normal(r3),normal(r3)]);}
+  var STEPS=[2,5,10,20,50,1000], pts=null, anim=null;
+  function x0hat(x,ab){ // E[x0 | x_t] for the mixture
+    var sa=Math.sqrt(ab), v=ab*SP*SP+1-ab, w=[], m=-1e9;
+    for(var k=0;k<8;k++){var dx=x[0]-sa*C[k][0],dy=x[1]-sa*C[k][1],l=-(dx*dx+dy*dy)/(2*v);w.push(l);if(l>m)m=l;}
+    var Z=0,ex=0,ey=0; for(k=0;k<8;k++){var p=Math.exp(w[k]-m);Z+=p;var g=sa*SP*SP/v;ex+=p*(C[k][0]+g*(x[0]-sa*C[k][0]));ey+=p*(C[k][1]+g*(x[1]-sa*C[k][1]));}
+    return [ex/Z,ey/Z];
+  }
+  function forward(t){return X0.map(function(p,i){var ab=AB[t],s=Math.sqrt(ab),n=Math.sqrt(1-ab);return [s*p[0]+n*E[i][0],s*p[1]+n*E[i][1]];});}
+  function drawDif(P,label){
+    var c=$("difcv"),g=c.getContext("2d"),W=c.width,H=c.height;
+    g.fillStyle=css("--card");g.fillRect(0,0,W,H);
+    g.strokeStyle=css("--line");g.setLineDash([4,4]);C.forEach(function(q){g.beginPath();g.arc(W/2+q[0]*26,H/2-q[1]*26,0.75*26,0,7);g.stroke();});g.setLineDash([]);
+    g.fillStyle=css("--teal");g.globalAlpha=0.55;
+    P.forEach(function(p){var x=W/2+p[0]*26,y=H/2-p[1]*26;if(x>0&&x<W&&y>0&&y<H){g.beginPath();g.arc(x,y,2.2,0,7);g.fill();}});
+    g.globalAlpha=1;g.fillStyle=css("--muted");g.font="13px Inter,sans-serif";g.fillText(label,10,18);
+  }
+  function precision(P){var n=0;P.forEach(function(p){for(var k=0;k<8;k++)if(Math.hypot(p[0]-C[k][0],p[1]-C[k][1])<0.75){n++;break;}});return n/P.length;}
+  function showT(){if(anim){cancelAnimationFrame(anim);anim=null;}var t=+$("tt").value;$("ttv").textContent=t;drawDif(forward(t),"forward: t = "+t+"   ᾱ = "+AB[t].toFixed(3));
+    $("r3").innerHTML=t<120?"Still clearly eight islands. ᾱ = "+AB[t].toFixed(2)+": that share of the original signal survives.":t<400?"The islands smear into a ring and then a blur. Half the signal is gone around t ≈ 260.":"Practically pure noise. Nothing here says ‘eight islands’, yet the reverse film will bring them back.";}
+  $("tt").oninput=showT;
+  $("nst").oninput=function(){$("nstv").textContent=STEPS[+$("nst").value];};
+  $("dreset").onclick=function(){$("tt").value=0;showT();};
+  $("den").onclick=function(){
+    if(anim)cancelAnimationFrame(anim);
+    var n=STEPS[+$("nst").value], ts=[]; for(var i=0;i<n;i++)ts.push(Math.round((T-1)*(1-i/(n-1||1))));
+    if(n===1000){ts=[];for(i=T-1;i>=0;i--)ts.push(i);}
+    var rr=rng(5); pts=X0.map(function(){return [normal(rr),normal(rr)];});
+    var k=0, per=Math.max(1,Math.ceil(n/60));
+    (function step(){
+      for(var q=0;q<per&&k<ts.length;q++,k++){
+        var t=ts[k], tp=k+1<ts.length?ts[k+1]:-1, ab=AB[t], abp=tp<0?1:AB[tp];
+        pts=pts.map(function(x){var h=x0hat(x,ab),e0=(x[0]-Math.sqrt(ab)*h[0])/Math.sqrt(1-ab),e1=(x[1]-Math.sqrt(ab)*h[1])/Math.sqrt(1-ab);
+          return tp<0?h:[Math.sqrt(abp)*h[0]+Math.sqrt(1-abp)*e0,Math.sqrt(abp)*h[1]+Math.sqrt(1-abp)*e1];});
+      }
+      drawDif(pts,"reverse: "+Math.min(k,ts.length)+" / "+n+" steps");
+      if(k<ts.length){anim=requestAnimationFrame(step);}else{anim=null;var p=precision(pts);
+        $("r3").innerHTML="<b>"+n+" steps</b>: "+Math.round(p*100)+"% of points landed inside an island. "+(n<=5?"Too few strides: points get stuck between islands.":n<1000?"Close to the full film at a fraction of the work. This is DDIM's bargain.":"The full 1,000-step film: as good as it gets, and the slowest.")+" (Each step here uses the exact best guess of the noise, which is what a perfectly trained network would give.)";}
+    })();
+  };
+
+  // 4 · GAN
+  var curG="ok";
+  function drawGAN(){
+    var r=rng(21),s='',ink=css("--muted"),ok=css("--green"),bad=css("--red");
+    function P(x,y,col,op){return '<circle cx="'+(x*20).toFixed(1)+'" cy="'+(-y*20).toFixed(1)+'" r="2.6" fill="'+col+'" fill-opacity="'+op+'"/>';}
+    s+='<g transform="translate(130,105)">';for(var i=0;i<300;i++){var k=Math.floor(r()*8);s+=P(C[k][0]+SP*normal(r),C[k][1]+SP*normal(r),ink,0.35);}s+='</g>';
+    s+='<g transform="translate(390,105)">';for(i=0;i<300;i++){k=curG==="ok"?Math.floor(r()*8):0;s+=P(C[k][0]+(curG==="ok"?SP:0.18)*normal(r),C[k][1]+(curG==="ok"?SP:0.18)*normal(r),curG==="ok"?ok:bad,0.6);}s+='</g>';
+    s+='<text x="130" y="222" text-anchor="middle" font-size="13" fill="'+ink+'">real paintings</text><text x="390" y="222" text-anchor="middle" font-size="13" fill="'+(curG==="ok"?ok:bad)+'">forger\'s output</text>';
+    $("gansvg").innerHTML=s;
+    $("rgan").innerHTML=curG==="ok"?"The forger covers all eight islands, in the right proportions. The detective cannot tell the piles apart.":"<b>Mode collapse.</b> Every output comes from one island. Each picture may look perfect, but thousands of them are near-identical. In Session 4 this pile scores an Inception Score of 1.0 and a huge FID.";
+  }
+  onBtns("gans","data-g",function(g){curG=g;drawGAN();});
+
+  // 5 · FID with two isotropic Gaussians
+  function drawFID(){
+    var m=$("fmx").value/100, sg=$("fsg").value/100, fid=m*m+2*(1-sg)*(1-sg), blue=css("--blue"), or=css("--orange"), mu=css("--muted");
+    $("fmxv").textContent=m.toFixed(2); $("fsgv").textContent=sg.toFixed(2);
+    var s='<circle cx="200" cy="100" r="60" fill="'+blue+'" fill-opacity="0.15" stroke="'+blue+'" stroke-width="2"/>';
+    s+='<circle cx="'+(200+m*60)+'" cy="100" r="'+(60*sg)+'" fill="'+or+'" fill-opacity="0.18" stroke="'+or+'" stroke-width="2"/>';
+    s+='<text x="460" y="90" text-anchor="middle" font-size="15" fill="'+mu+'">FID</text><text x="460" y="122" text-anchor="middle" font-size="28" font-weight="800" fill="'+css("--purple")+'">'+fid.toFixed(3)+'</text>';
+    $("fidsvg").innerHTML=s;
+    $("rfid").innerHTML="FID = (shift)² + 2·(1 − spread)² for these round clouds. "+(fid<0.02?"<b>Nearly identical clouds.</b> But note: a model that memorized its training images would score just as well.":sg<0.5?"<b>Too narrow</b>: the generator plays it safe, like a collapsed GAN. FID punishes missing variety, not just wrong positions.":Math.abs(m)>0.8?"<b>Shifted</b>: the generated pictures are systematically off, say too dark or too smooth.":"Getting closer. Both the position and the spread of the cloud count.");
+  }
+  $("fmx").oninput=$("fsg").oninput=drawFID;
+
+  // 6 · a signed receipt (HMAC stands in for the Ed25519 signature your service will use)
+  var base={sample_id:"a3f1-0001",sample_sha256:"a0953d1f9d95a658…",model:{family:"ddpm",checkpoint_sha:"f2c4e1"},params:{seed:1234,denoising_steps:50,sampler:"ddim"},signer:{alg:"ed25519 (HMAC in this demo)",key_id:"AIT204-T7-demo"},generated_at:"2026-12-09T18:24:00Z"};
+  function canon(o){if(o===null||typeof o!=="object")return JSON.stringify(o);var k=Object.keys(o).sort();return "{"+k.map(function(x){return JSON.stringify(x)+":"+canon(o[x]);}).join(",")+"}";}
+  function toyHash(str){var h1=0x811c9dc5,h2=0x1234567;for(var i=0;i<str.length;i++){h1=Math.imul(h1^str.charCodeAt(i),16777619)>>>0;h2=Math.imul(h2+str.charCodeAt(i),2654435761)>>>0;}return (h1.toString(16)+h2.toString(16)).padStart(16,"0");}
+  function sign(str){
+    if(window.crypto&&crypto.subtle&&window.TextEncoder){var enc=new TextEncoder();
+      return crypto.subtle.importKey("raw",enc.encode("AIT204-T7-demo-secret"),{name:"HMAC",hash:"SHA-256"},false,["sign"]).then(function(k){return crypto.subtle.sign("HMAC",k,enc.encode(str));})
+        .then(function(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b)));});}
+    return Promise.resolve(toyHash("AIT204|"+str));
+  }
+  var SIG=null;
+  sign(canon(base)).then(function(s){SIG=s;renderManifest();});
+  function renderManifest(){
+    var m=JSON.parse(JSON.stringify(base)); var sd=$("mseed").value.trim(), st=$("msteps").value.trim();
+    m.params.seed=/^-?\d+$/.test(sd)?+sd:sd; m.params.denoising_steps=/^\d+$/.test(st)?+st:st;
+    var shown=JSON.parse(JSON.stringify(m)); shown.signature=SIG?SIG.slice(0,28)+"…":"…";
+    $("mpre").textContent=JSON.stringify(shown,null,2);
+    if(!SIG)return;
+    sign(canon(m)).then(function(s){
+      $("r6").innerHTML=s===SIG?'<b style="color:var(--green)">✓ Signature valid.</b> These are exactly the fields the signer vouched for.':'<b style="color:var(--red)">✗ Signature invalid.</b> One changed field and the receipt no longer matches. Put the original value back ('+(m.params.seed!==1234?"seed 1234":"50 steps")+') and it verifies again.';
+    });
+  }
+  $("mseed").oninput=$("msteps").oninput=renderManifest;
+
+  function redrawAll(){drawVAE();drawBeta();showT();drawGAN();drawFID();if(SIG)renderManifest();}
+  $("nstv").textContent=STEPS[+$("nst").value];
+  redrawAll();
+})();
+</script>
+</body>
+</html>
