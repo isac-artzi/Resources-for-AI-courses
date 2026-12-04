@@ -1,0 +1,27 @@
+int n;
+
+int m;
+
+int k;
+
+n = 4 * 5;
+
+m = n + 0;
+
+k = m * 1;
+
+if (7 - 7 == False) {
+
+     print_number(k);
+
+}
+
+print("999");
+
+void print_number(k) {
+
+    print(k);
+
+    exit();
+
+}

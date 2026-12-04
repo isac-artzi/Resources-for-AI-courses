@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AST Explorer: if and switch · Principles of Compiler Design</title>
+<link rel="stylesheet" href="../assets/compiler-design.css">
+<style>
+.note p b, .warn p b, .key p b, .key li b { display: inline; font: inherit; font-weight: 700; text-transform: none; letter-spacing: 0; color: inherit; margin: 0; }
+.ex-grid > * { min-width: 0; }
+.ex-grid { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1rem; align-items: start; }
+@media (max-width: 820px) { .ex-grid { grid-template-columns: 1fr; } }
+.ex-panel { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: .8rem .9rem; }
+.ex-panel h3 { margin: 0 0 .5rem; font-size: .8rem; font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.ex-panel label { font-size: .85rem; }
+select, textarea { font: .85rem var(--mono); color: var(--text); background: var(--code-bg); border: 1px solid var(--border); border-radius: 5px; }
+select { padding: .3rem .4rem; width: 100%; margin-bottom: .6rem; }
+textarea { width: 100%; min-height: 15rem; padding: .6rem .7rem; line-height: 1.5; resize: vertical; tab-size: 4; }
+.opts { margin-top: .6rem; display: grid; gap: .35rem; font-size: .85rem; }
+.opts fieldset { border: 1px solid var(--border); border-radius: 6px; padding: .4rem .6rem .5rem; margin: .2rem 0 0; }
+.opts legend { font: 600 .72rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 .3rem; }
+.status { font: .8rem var(--mono); margin-top: .6rem; min-height: 1.2em; }
+.status.err { color: var(--err); }
+.status.ok { color: var(--ok); }
+.treebox { overflow: auto; max-height: 72vh; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; }
+.treebox svg { display: block; }
+.n-box { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.2; }
+.n-box.k-if { fill: color-mix(in srgb, var(--accent) 18%, var(--surface)); stroke: var(--accent); }
+.n-box.k-sw { fill: color-mix(in srgb, var(--ok) 16%, var(--surface)); stroke: color-mix(in srgb, var(--ok) 70%, var(--border)); }
+.n-box.k-case { fill: color-mix(in srgb, var(--ok) 8%, var(--surface)); stroke: color-mix(in srgb, var(--ok) 55%, var(--border)); }
+.n-box.k-null { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+.n-box.hot { stroke: var(--err); stroke-width: 2.4; }
+.n-t { fill: var(--text); font: 600 11px var(--mono); }
+.n-s { fill: var(--muted); font: 10.5px var(--mono); }
+.n-null { fill: var(--muted); font: italic 10px var(--mono); }
+.e-line { stroke: var(--muted); stroke-width: 1.1; fill: none; }
+.e-line.next { stroke-dasharray: 5 3; }
+.e-lbl { fill: var(--accent); font: 600 9.5px var(--mono); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+g.node { cursor: pointer; }
+.srcview { margin-top: .8rem; }
+.srcview pre { max-height: 14rem; }
+.srcview mark { background: color-mix(in srgb, var(--err) 28%, transparent); color: inherit; border-radius: 2px; }
+.facts { font-size: .88rem; }
+.facts li { margin-bottom: .2rem; }
+.facts .bad { color: var(--err); font-weight: 600; }
+.facts .good { color: var(--ok); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: .8rem; font: .75rem var(--mono); color: var(--muted); margin: .5rem 0 0; }
+.legend span::before { content: ""; display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; vertical-align: -.1rem; margin-right: .3rem; border: 1px solid var(--border); }
+.legend .l-if::before { background: color-mix(in srgb, var(--accent) 30%, var(--surface)); border-color: var(--accent); }
+.legend .l-sw::before { background: color-mix(in srgb, var(--ok) 28%, var(--surface)); }
+.legend .l-null::before { border-style: dashed; border-color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <p class="eyebrow">Topic 5 · Interactive tool · Week 13</p>
+    <h1>AST Explorer: if and switch</h1>
+    <p class="lede">Type a program with <code>if</code>, <code>else</code> and <code>switch</code>, and see the tree your parser should build, the <code>printAST</code> dump, and the three-address code the lowering pass produces from that tree.</p>
+    <nav class="crumbs"><a href="../index.html">All topics</a> &nbsp;›&nbsp; <a href="index.html">Topic 5</a> &nbsp;›&nbsp; AST Explorer</nav>
+  </div>
+</header>
+<main class="wrap" style="max-width:76rem">
+
+<div class="note"><b>How to read the tree</b>
+<p>Node names are the ones you add to <code>ast.h</code> this topic: <code>NODE_IF</code> has three children (<code>condition</code>, <code>then</code>, <code>else</code>, and <code>else</code> is <code>NULL</code> when the source has no <code>else</code>). <code>NODE_SWITCH</code> holds the controlling expression and a <strong>linked list</strong> of <code>NODE_CASE</code> clauses in source order; each case has a value, an <code>isDefault</code> flag, a body, and a <code>next</code> pointer (dashed). Click any node to see the source it came from.</p></div>
+
+<div class="ex-grid">
+  <div>
+    <div class="ex-panel">
+      <h3>Source</h3>
+      <select id="preset" aria-label="Example programs"></select>
+      <textarea id="src" spellcheck="false" aria-label="Source code"></textarea>
+      <div class="opts">
+        <fieldset>
+          <legend>Dangling else binds to</legend>
+          <label><input type="radio" name="bind" value="nearest" checked> nearest <code>if</code> (C rule; bison's shift)</label><br>
+          <label><input type="radio" name="bind" value="outer"> outermost <code>if</code> (the other parse)</label>
+        </fieldset>
+        <label><input type="checkbox" id="showNull" checked> show <code>NULL</code> pointers</label>
+        <label><input type="checkbox" id="linked"> statement lists as linked <code>NODE_STMT_LIST</code> chains</label>
+      </div>
+      <div id="status" class="status"></div>
+    </div>
+    <div class="ex-panel srcview">
+      <h3>Selected node's source</h3>
+      <pre><code id="srcmirror"></code></pre>
+    </div>
+  </div>
+
+  <div>
+    <div class="tabs" id="outtabs">
+      <div class="tabbar" role="tablist">
+        <button data-p="0" aria-selected="true">AST diagram</button>
+        <button data-p="1" aria-selected="false">printAST dump</button>
+        <button data-p="2" aria-selected="false">TAC (lowered)</button>
+        <button data-p="3" aria-selected="false">Checks &amp; facts</button>
+      </div>
+      <div class="panel" data-panel="0">
+        <div class="treebox" id="treebox"></div>
+        <div class="legend"><span class="l-if">NODE_IF</span><span class="l-sw">NODE_SWITCH / NODE_CASE</span><span class="l-null">NULL pointer</span><span>dashed edge = <code>next</code></span></div>
+        <p></p>
+      </div>
+      <div class="panel" data-panel="1" hidden><pre><code id="dump"></code></pre></div>
+      <div class="panel" data-panel="2" hidden>
+        <p class="caption" style="font-size:.88rem;color:var(--muted)">The lowering from the lecture notes: <code>ifFalse t goto Lelse</code>, the then-branch, <code>goto Lend</code>, the else-branch. A <code>switch</code> uses dispatch-then-bodies with a linear compare chain; bodies are laid out in source order, so a case without <code>break</code> falls through for free.</p>
+        <pre><code id="tac"></code></pre>
+      </div>
+      <div class="panel" data-panel="3" hidden><ul class="facts" id="facts"></ul></div>
+    </div>
+  </div>
+</div>
+
+<h2>Things to try</h2>
+<ol class="steps">
+<li><b>Load "Dangling else"</b> and flip the binding option. Watch which <code>NODE_IF</code> gets the non-NULL <code>else</code> pointer, then open the TAC tab: the same tokens give a different program.</li>
+<li><b>Load "Switch with fall-through"</b>. Case 2's body has no <code>NODE_BREAK</code>; in the TAC its body runs straight into case 3's label. The Checks tab names every case that falls through.</li>
+<li><b>Type a duplicate <code>case 1:</code></b> or a second <code>default:</code>. The parser accepts both (the grammar cannot count), and the Checks tab shows the semantic errors your analyzer must report.</li>
+<li><b>Compare "else-if ladder" with "Equivalent switch"</b>. Same behavior, very different trees: a right-leaning chain of <code>NODE_IF</code> versus one <code>NODE_SWITCH</code> with a flat case list. That shape is what lets a compiler choose a jump table for the switch.</li>
+</ol>
+
+<footer class="pagefoot">
+  <span>Principles of Compiler Design</span>
+  <span><a href="lecture-notes.html">Topic 5 lecture notes</a></span>
+</footer>
+</main>
+
+<script>
+(function () {
+'use strict';
+
+var PRESETS = [
+  ['Simple if', 'int x;\nx = 7;\nif (x > 5)\n    print(1);\n'],
+  ['if / else', 'int x;\nx = 3;\nif (x > 5)\n    print(1);\nelse\n    print(0);\n'],
+  ['Dangling else', '/* Which if owns the else? */\nif (a > 0)\n    if (b > 0)\n        print(1);\nelse\n    print(2);\n'],
+  ['Dangling else, fixed with braces', 'if (a > 0) {\n    if (b > 0)\n        print(1);\n}\nelse\n    print(2);\n'],
+  ['Nested if/else (Activity 2)', 'if (a > 0)\n    if (b > 0)\n        print(1);\n    else\n        print(2);\nelse\n    print(3);\n'],
+  ['else-if ladder', 'if (x == 1)\n    print(10);\nelse if (x == 2)\n    print(20);\nelse if (x == 3)\n    print(30);\nelse\n    print(0);\n'],
+  ['Equivalent switch', 'switch (x) {\n    case 1: print(10); break;\n    case 2: print(20); break;\n    case 3: print(30); break;\n    default: print(0);\n}\n'],
+  ['Switch with fall-through (Activity 4)', 'switch (x) {\n    case 1: print(10); break;\n    case 2: print(20);\n    case 3: print(30); break;\n    default: print(0);\n}\n'],
+  ['Switch inside if', 'if (x >= 0 && x < 4) {\n    switch (x) {\n        case 0:\n        case 1: y = 1; break;\n        default: y = x * 2;\n    }\n}\n'],
+  ['Semantic errors: duplicate case, two defaults', 'switch (x) {\n    case 1: print(1); break;\n    case 1: print(2); break;\n    default: print(0);\n    default: print(9);\n}\n']
+];
+
+/* ── lexer ───────────────────────────────────────────────────────────────────── */
+var KW = { 'if':1, 'else':1, 'switch':1, 'case':1, 'default':1, 'break':1, 'print':1, 'int':1, 'while':1, 'return':1 };
+function lex(s) {
+  var toks = [], i = 0, line = 1, col = 1;
+  function adv(n) { for (var k = 0; k < n; k++) { if (s[i] === '\n') { line++; col = 1; } else col++; i++; } }
+  while (i < s.length) {
+    var c = s[i];
+    if (/\s/.test(c)) { adv(1); continue; }
+    if (s.substr(i, 2) === '//') { while (i < s.length && s[i] !== '\n') adv(1); continue; }
+    if (s.substr(i, 2) === '/*') { var e = s.indexOf('*/', i + 2); adv(e < 0 ? s.length - i : e + 2 - i); continue; }
+    var st = i, sl = line, sc = col, m;
+    if ((m = /^[A-Za-z_]\w*/.exec(s.slice(i)))) { adv(m[0].length); toks.push({ t: KW[m[0]] ? m[0] : 'id', v: m[0], s: st, e: i, line: sl, col: sc }); continue; }
+    if ((m = /^\d+/.exec(s.slice(i)))) { adv(m[0].length); toks.push({ t: 'num', v: +m[0], s: st, e: i, line: sl, col: sc }); continue; }
+    var two = s.substr(i, 2);
+    if (['==', '!=', '<=', '>=', '&&', '||'].indexOf(two) >= 0) { adv(2); toks.push({ t: two, v: two, s: st, e: i, line: sl, col: sc }); continue; }
+    if ('+-*/%<>=!(){};:'.indexOf(c) >= 0) { adv(1); toks.push({ t: c, v: c, s: st, e: i, line: sl, col: sc }); continue; }
+    throw err('unexpected character \'' + c + '\'', { line: sl, col: sc });
+  }
+  toks.push({ t: 'EOF', v: 'end of input', s: s.length, e: s.length, line: line, col: col });
+  return toks;
+}
+function err(msg, tok) { var e = new Error(msg); e.line = tok.line; e.col = tok.col; return e; }
+
+/* ── parser (recursive descent mirroring parser.y) ───────────────── */
+function parse(src, bindOuter) {
+  var toks = lex(src), p = 0;
+  function peek() { return toks[p]; }
+  function next() { return toks[p++]; }
+  function expect(t) { var k = peek(); if (k.t !== t) throw err('expected \'' + t + '\' but found \'' + k.v + '\'', k); return next(); }
+  function mk(type, detail, kids, s, e) { return { type: type, detail: detail || '', kids: kids || [], s: s, e: e }; }
+
+  function program() {
+    var list = [];
+    while (peek().t !== 'EOF') list.push(stmt(false));
+    return mk('PROGRAM', '', [], 0, src.length, list);
+  }
+  function stmts(stop) { var list = []; while (stop.indexOf(peek().t) < 0) { if (peek().t === 'EOF') throw err('unexpected end of input', peek()); list.push(stmt(false)); } return list; }
+
+  function stmt(insideThen) {
+    var k = peek();
+    switch (k.t) {
+      case 'if': return ifStmt(insideThen);
+      case 'switch': return switchStmt();
+      case '{': {
+        next(); var body = stmts(['}']); var close = expect('}');
+        var n = mk('NODE_BLOCK', '', [], k.s, close.e); n.list = body; return n;
+      }
+      case 'print': {
+        next(); expect('('); var ex = expr(); expect(')'); var sc = expect(';');
+        return mk('NODE_PRINT', '', [['expr', ex]], k.s, sc.e);
+      }
+      case 'break': { next(); var b = expect(';'); return mk('NODE_BREAK', '', [], k.s, b.e); }
+      case 'int': { next(); var id = expect('id'); var d = expect(';'); return mk('NODE_DECL', 'int ' + id.v, [], k.s, d.e); }
+      case 'while': {
+        next(); expect('('); var c = expr(); expect(')'); var body2 = stmt(insideThen);
+        return mk('NODE_WHILE', '', [['condition', c], ['body', body2]], k.s, body2.e);
+      }
+      case 'return': { next(); var r = expr(); var rs = expect(';'); return mk('NODE_RETURN', '', [['expr', r]], k.s, rs.e); }
+      case 'id': {
+        var id2 = next();
+        if (peek().t === '=') { next(); var v = expr(); var s2 = expect(';'); return mk('NODE_ASSIGN', 'var: ' + id2.v, [['value', v]], k.s, s2.e); }
+        throw err('expected \'=\' after \'' + id2.v + '\'', peek());
+      }
+      case 'else': throw err('\'else\' without a matching \'if\'', k);
+      case 'case': case 'default': throw err('\'' + k.t + '\' outside a switch', k);
+      default: throw err('a statement cannot start with \'' + k.v + '\'', k);
+    }
+  }
+
+  /* insideThen: this if is the then-branch of an enclosing if.
+     With bindOuter, such an if declines the else and leaves it for the
+     enclosing if: the second derivation the ambiguous grammar allows. */
+  function ifStmt(insideThen) {
+    var k = next(); expect('('); var c = expr(); expect(')');
+    var th = stmt(true), el = null, end = th.e;
+    if (peek().t === 'else' && (!bindOuter || !insideThen)) {
+      next(); el = stmt(false); end = el.e;
+    }
+    return mk('NODE_IF', '', [['condition', c], ['then', th], ['else', el]], k.s, end);
+  }
+
+  function switchStmt() {
+    var k = next(); expect('('); var e = expr(); expect(')'); expect('{');
+    var cases = [];
+    while (peek().t === 'case' || peek().t === 'default') {
+      var ck = next(), val = null, isDef = ck.t === 'default';
+      if (!isDef) {
+        var neg = false; if (peek().t === '-') { next(); neg = true; }
+        var nt = peek(); if (nt.t !== 'num') throw err('case label must be an integer constant, found \'' + nt.v + '\'', nt);
+        next(); val = neg ? -nt.v : nt.v;
+      }
+      var colon = expect(':');
+      var body = stmts(['case', 'default', '}']);
+      var cend = body.length ? body[body.length - 1].e : colon.e;
+      var cn = mk('NODE_CASE', isDef ? 'default, isDefault: 1' : 'value: ' + val, [], ck.s, cend);
+      cn.value = val; cn.isDefault = isDef; cn.list = body; cn.tok = ck;
+      cases.push(cn);
+    }
+    if (peek().t !== '}') throw err('expected \'case\', \'default\' or \'}\' but found \'' + peek().v + '\'', peek());
+    var close = next();
+    var sw = mk('NODE_SWITCH', '', [['expr', e]], k.s, close.e);
+    sw.cases = cases;
+    return sw;
+  }
+
+  /* expressions: || && == != < <= > >= + - * / % unary */
+  var LEVELS = [['||'], ['&&'], ['==', '!='], ['<', '<=', '>', '>='], ['+', '-'], ['*', '/', '%']];
+  function expr() { return bin(0); }
+  function bin(l) {
+    if (l === LEVELS.length) return unary();
+    var left = bin(l + 1);
+    while (LEVELS[l].indexOf(peek().t) >= 0) {
+      var op = next().t, right = bin(l + 1);
+      left = mk('NODE_BINOP', 'op: ' + op, [['left', left], ['right', right]], left.s, right.e);
+      left.op = op;
+    }
+    return left;
+  }
+  function unary() {
+    var k = peek();
+    if (k.t === '-' || k.t === '!') { next(); var u = unary(); var n = mk('NODE_BINOP', 'op: ' + (k.t === '-' ? 'neg' : '!'), [['left', u]], k.s, u.e); n.op = k.t === '-' ? 'neg' : '!'; return n; }
+    if (k.t === 'num') { next(); var nn = mk('NODE_NUM', 'num: ' + k.v, [], k.s, k.e); nn.num = k.v; return nn; }
+    if (k.t === 'id') { next(); var vn = mk('NODE_VAR', 'name: ' + k.v, [], k.s, k.e); vn.name = k.v; return vn; }
+    if (k.t === '(') { next(); var x = expr(); expect(')'); return x; }
+    throw err('expected an expression but found \'' + k.v + '\'', k);
+  }
+
+  var prog = { list: [] };
+  while (peek().t !== 'EOF') prog.list.push(stmt(false));
+  return prog;
+}
+
+/* ── turn statement lists into displayable children ────────────────── */
+function listNode(list, linked) {
+  if (!list.length) return null;
+  if (linked) {
+    var n = null;
+    for (var i = list.length - 1; i >= 0; i--) {
+      var s = list[i];
+      n = { type: 'NODE_STMT_LIST', detail: '', kids: [['stmt', view(s, linked)], ['next', n]], s: s.s, e: n ? n.e : s.e, nextEdge: 1 };
+    }
+    return n;
+  }
+  if (list.length === 1) return view(list[0], linked);
+  return { type: 'NODE_STMT_LIST', detail: list.length + ' statements', kids: list.map(function (s, i) { return ['[' + i + ']', view(s, linked)]; }), s: list[0].s, e: list[list.length - 1].e };
+}
+function view(n, linked) {
+  if (!n) return null;
+  var v = { type: n.type, detail: n.detail, s: n.s, e: n.e, kids: [] };
+  if (n.type === 'NODE_BLOCK') { v.kids = [['stmt_list', listNode(n.list, linked)]]; return v; }
+  if (n.type === 'NODE_SWITCH') {
+    var head = null;
+    for (var i = n.cases.length - 1; i >= 0; i--) {
+      var c = n.cases[i];
+      head = { type: 'NODE_CASE', detail: c.detail, s: c.s, e: c.e, kids: [['body', listNode(c.list, linked)], ['next', head]] };
+    }
+    v.kids = [['expr', view(n.kids[0][1], linked)], ['cases', head]];
+    return v;
+  }
+  v.kids = n.kids.map(function (k) { return [k[0], view(k[1], linked)]; });
+  return v;
+}
+
+/* ── tidy-ish tree layout ──────────────────────────────────────────── */
+var BW = 132, BH = 38, GX = 16, GY = 54;
+function measure(n, showNull) {
+  if (!n) { return { w: 62, null: true }; }
+  var kids = n.kids.filter(function (k) { return k[0] !== 'next' && (k[1] || showNull); });
+  var nx = n.kids.filter(function (k) { return k[0] === 'next'; })[0];
+  n._kids = kids;
+  n._next = nx && (nx[1] || showNull) ? nx : null;
+  var w = 0;
+  kids.forEach(function (k) { k.m = measure(k[1], showNull); w += k.m.w; });
+  w += Math.max(0, kids.length - 1) * GX;
+  n._own = Math.max(BW, w);
+  n._w = n._own;
+  if (n._next) { n._next.m = measure(n._next[1], showNull); n._w += GX * 2 + n._next.m.w; }
+  return { w: n._w };
+}
+/* children hang below; a `next` pointer runs sideways, so linked lists read as rows */
+function place(n, x, y, out, showNull) {
+  if (!n) return;
+  var cx = x + n._own / 2;
+  n._x = cx; n._y = y;
+  out.nodes.push(n);
+  out.depth = Math.max(out.depth, y + BH);
+  var total = 0; n._kids.forEach(function (k) { total += k.m.w; }); total += Math.max(0, n._kids.length - 1) * GX;
+  var kx = cx - total / 2;
+  n._kids.forEach(function (k) {
+    var childCx = kx + k.m.w / 2, cy = y + BH + GY;
+    out.edges.push({ x1: cx, y1: y + BH, x2: childCx, y2: cy, label: k[0] });
+    if (k[1]) place(k[1], kx, cy, out, showNull);
+    else { out.nulls.push({ x: childCx, y: cy }); out.depth = Math.max(out.depth, cy + 22); }
+    kx += k.m.w + GX;
+  });
+  if (n._next) {
+    var nxX = x + n._own + GX * 2, tgt = n._next[1];
+    var tcx = tgt ? nxX + tgt._own / 2 : nxX + 31;
+    out.edges.push({ side: true, x1: cx + BW / 2, y1: y + BH / 2, x2: tgt ? tcx - BW / 2 : tcx - 26, y2: y + BH / 2, label: 'next' });
+    if (tgt) place(tgt, nxX, y, out, showNull);
+    else out.nulls.push({ x: tcx, y: y + (BH - 22) / 2 });
+  }
+}
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function kindClass(t) { return t === 'NODE_IF' ? 'k-if' : t === 'NODE_SWITCH' ? 'k-sw' : t === 'NODE_CASE' ? 'k-case' : ''; }
+
+function renderTree(rootView, showNull) {
+  var out = { nodes: [], edges: [], nulls: [], depth: BH };
+  measure(rootView, showNull);
+  place(rootView, 10, 10, out, showNull);
+  var W = rootView._w + 20, H = out.depth + 20;
+  var svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Abstract syntax tree"><defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>'];
+  out.edges.forEach(function (e) {
+    if (e.side) {
+      svg.push('<path class="e-line next" d="M' + e.x1 + ',' + e.y1 + ' L' + (e.x2 - 2) + ',' + e.y2 + '" marker-end="url(#arr)"/>');
+      svg.push('<text class="e-lbl" x="' + ((e.x1 + e.x2) / 2) + '" y="' + (e.y1 - 4) + '" text-anchor="middle">next</text>');
+      return;
+    }
+    var my = (e.y1 + e.y2) / 2;
+    svg.push('<path class="e-line' + (e.next ? ' next' : '') + '" d="M' + e.x1 + ',' + e.y1 + ' C' + e.x1 + ',' + my + ' ' + e.x2 + ',' + my + ' ' + e.x2 + ',' + e.y2 + '"/>');
+    svg.push('<text class="e-lbl" x="' + ((e.x1 + e.x2) / 2) + '" y="' + (my + 3) + '" text-anchor="middle">' + esc(e.label) + '</text>');
+  });
+  out.nulls.forEach(function (n) {
+    svg.push('<rect class="n-box k-null" x="' + (n.x - 26) + '" y="' + n.y + '" width="52" height="22" rx="4"/>');
+    svg.push('<text class="n-null" x="' + n.x + '" y="' + (n.y + 15) + '" text-anchor="middle">NULL</text>');
+  });
+  out.nodes.forEach(function (n, i) {
+    if (n.type === 'ROOT') return;
+    var x = n._x - BW / 2;
+    svg.push('<g class="node" data-i="' + i + '" tabindex="0"><rect class="n-box ' + kindClass(n.type) + '" x="' + x + '" y="' + n._y + '" width="' + BW + '" height="' + BH + '" rx="5"/>');
+    svg.push('<text class="n-t" x="' + n._x + '" y="' + (n._y + (n.detail ? 15 : 23)) + '" text-anchor="middle">' + esc(n.type) + '</text>');
+    if (n.detail) svg.push('<text class="n-s" x="' + n._x + '" y="' + (n._y + 30) + '" text-anchor="middle">' + esc(n.detail.length > 20 ? n.detail.slice(0, 19) + '…' : n.detail) + '</text>');
+    svg.push('</g>');
+  });
+  svg.push('</svg>');
+  return { html: svg.join(''), nodes: out.nodes };
+}
+
+/* ── printAST-style dump ───────────────────────────────────────────── */
+function dump(n, lvl, label, lines) {
+  var pad = new Array(lvl + 1).join('  ');
+  var lab = label ? label + ': ' : '';
+  if (!n) { lines.push(pad + lab + 'NULL'); return; }
+  lines.push(pad + lab + n.type.replace('NODE_', '') + (n.detail ? '  (' + n.detail + ')' : ''));
+  n.kids.forEach(function (k) { dump(k[1], lvl + 1, k[0], lines); });
+}
+
+/* ── TAC lowering, as in the lecture notes ─────────────────────────── */
+function lower(prog) {
+  var out = [], L = 0, T = 0, breakStack = [];
+  function nl() { return 'L' + (L++); }
+  function nt() { return 't' + (T++); }
+  function emit(s) { out.push('    ' + s); }
+  function label(l, c) { out.push(l + ':' + (c ? '                    '.slice(l.length) + '# ' + c : '')); }
+  function ex(n) {
+    if (n.type === 'NODE_NUM') return String(n.num);
+    if (n.type === 'NODE_VAR') return n.name;
+    if (n.op === 'neg' || n.op === '!') { var a = ex(n.kids[0][1]); var t = nt(); emit(t + ' = ' + (n.op === 'neg' ? '-' : '!') + a); return t; }
+    var l = ex(n.kids[0][1]), r = ex(n.kids[1][1]), t2 = nt();
+    emit(t2 + ' = ' + l + ' ' + n.op + ' ' + r);
+    return t2;
+  }
+  function st(n) {
+    if (!n) return;
+    switch (n.type) {
+      case 'NODE_BLOCK': n.list.forEach(st); break;
+      case 'NODE_PRINT': emit('print ' + ex(n.kids[0][1])); break;
+      case 'NODE_ASSIGN': emit(n.detail.slice(5) + ' = ' + ex(n.kids[0][1])); break;
+      case 'NODE_DECL': break;
+      case 'NODE_RETURN': emit('return ' + ex(n.kids[0][1])); break;
+      case 'NODE_BREAK':
+        if (breakStack.length) emit('goto ' + breakStack[breakStack.length - 1] + '               # break');
+        else emit('# error: break outside switch/loop');
+        break;
+      case 'NODE_WHILE': {
+        var top = nl(), ext = nl(); label(top, 'loop test');
+        var c = ex(n.kids[0][1]); emit('ifFalse ' + c + ' goto ' + ext);
+        breakStack.push(ext); st(n.kids[1][1]); breakStack.pop();
+        emit('goto ' + top); label(ext, 'loop exit'); break;
+      }
+      case 'NODE_IF': {
+        var hasElse = !!n.kids[2][1];
+        var lElse = hasElse ? nl() : null, lEnd = nl();
+        var t = ex(n.kids[0][1]);
+        emit('ifFalse ' + t + ' goto ' + (hasElse ? lElse : lEnd));
+        st(n.kids[1][1]);
+        if (hasElse) {
+          emit('goto ' + lEnd + '                  # skip the else');
+          label(lElse, 'else');
+          st(n.kids[2][1]);
+        }
+        label(lEnd, 'end if');
+        break;
+      }
+      case 'NODE_SWITCH': {
+        var v = ex(n.kids[0][1]), exit = nl(), labels = [], defL = null;
+        n.cases.forEach(function (c) { var l = nl(); labels.push(l); if (c.isDefault) defL = l; });
+        out.push('                        # dispatch: linear chain');
+        n.cases.forEach(function (c, i) {
+          if (c.isDefault) return;
+          var t = nt(); emit(t + ' = ' + v + ' == ' + c.value); emit('if ' + t + ' goto ' + labels[i]);
+        });
+        emit('goto ' + (defL || exit) + (defL ? '                  # default' : '                  # no match, no default'));
+        out.push('                        # bodies, in source order');
+        breakStack.push(exit);
+        n.cases.forEach(function (c, i) {
+          label(labels[i], c.isDefault ? 'default' : 'case ' + c.value);
+          c.list.forEach(st);
+        });
+        breakStack.pop();
+        label(exit, 'switch exit');
+        break;
+      }
+    }
+  }
+  prog.list.forEach(st);
+  return out.join('\n');
+}
+
+/* ── semantic facts ──────────────────────────────────────────────────────────────── */
+function facts(prog) {
+  var f = [], ifs = 0, elses = 0, sws = 0;
+  function walk(n, depth) {
+    if (!n) return;
+    if (n.type === 'NODE_IF') { ifs++; if (n.kids[2][1]) elses++; }
+    if (n.type === 'NODE_SWITCH') {
+      sws++;
+      var seen = {}, defs = 0;
+      n.cases.forEach(function (c, i) {
+        if (c.isDefault) { defs++; if (defs === 2) f.push('<span class="bad">semantic error</span> line ' + c.tok.line + ': a second <code>default</code> in this switch'); }
+        else if (seen[c.value]) f.push('<span class="bad">semantic error</span> line ' + c.tok.line + ': duplicate <code>case ' + c.value + '</code> (first at line ' + seen[c.value] + ')');
+        else seen[c.value] = c.tok.line;
+        var last = c.list[c.list.length - 1];
+        var ends = last && (last.type === 'NODE_BREAK' || last.type === 'NODE_RETURN');
+        if (i < n.cases.length - 1 && !ends) f.push('line ' + c.tok.line + ': <code>' + (c.isDefault ? 'default' : 'case ' + c.value) + '</code> has ' + (c.list.length ? 'no <code>break</code>' : 'an empty body') + ', so it <b>falls through</b> into the next case');
+      });
+      var vals = n.cases.filter(function (c) { return !c.isDefault; }).map(function (c) { return c.value; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      if (vals.length) {
+        var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), range = mx - mn + 1;
+        f.push('switch: ' + vals.length + ' distinct case value(s) spanning ' + mn + '..' + mx + ' (range ' + range + ', density ' + Math.round(100 * vals.length / range) + '%). ' +
+          (vals.length >= 4 && vals.length / range >= 0.4 ? 'Dense enough that an optimizing compiler would likely use a <b>jump table</b>.' : vals.length < 4 ? 'Few cases: a compare chain is as good as anything.' : 'Sparse: a <b>binary search</b> on the case values beats a table.'));
+      }
+      n.cases.forEach(function (c) { c.list.forEach(function (s) { walk(s, depth + 1); }); });
+    }
+    if (n.list) n.list.forEach(function (s) { walk(s, depth + 1); });
+    n.kids.forEach(function (k) { walk(k[1], depth + 1); });
+  }
+  prog.list.forEach(function (s) { walk(s, 0); });
+  f.unshift(ifs + ' <code>NODE_IF</code> (' + elses + ' with a non-NULL <code>else</code>), ' + sws + ' <code>NODE_SWITCH</code>');
+  if (!f.some(function (x) { return x.indexOf('semantic error') >= 0; })) f.push('<span class="good">no semantic errors</span> in the switch checks (one default, distinct case values)');
+  return f;
+}
+
+/* ── wiring ──────────────────────────────────────────────────────────────────── */
+var $ = function (id) { return document.getElementById(id); };
+var srcEl = $('src'), sel = $('preset'), lastNodes = [], timer = null;
+PRESETS.forEach(function (p, i) { var o = document.createElement('option'); o.value = i; o.textContent = p[0]; sel.appendChild(o); });
+
+function showSource(s, e) {
+  var t = srcEl.value;
+  $('srcmirror').innerHTML = (s == null) ? esc(t) : esc(t.slice(0, s)) + '<mark>' + esc(t.slice(s, e)) + '</mark>' + esc(t.slice(e));
+  var m = $('srcmirror').querySelector('mark'); if (m) m.scrollIntoView({ block: 'nearest' });
+}
+
+function run() {
+  var st = $('status');
+  var bindOuter = document.querySelector('input[name=bind]:checked').value === 'outer';
+  var linked = $('linked').checked, showNull = $('showNull').checked;
+  try {
+    var prog = parse(srcEl.value, bindOuter);
+    var root = { type: 'ROOT', detail: '', kids: [] };
+    var top = listNode(prog.list, linked);
+    var r;
+    if (!top) { $('treebox').innerHTML = '<p style="padding:1rem;color:var(--muted)">Empty program.</p>'; r = { nodes: [] }; }
+    else { r = renderTree(top, showNull); $('treebox').innerHTML = r.html; fit(); }
+    lastNodes = r.nodes;
+    var lines = []; if (top) dump(top, 0, '', lines); $('dump').textContent = lines.join('\n') || '(empty)';
+    $('tac').textContent = lower(prog) || '(no code)';
+    $('facts').innerHTML = facts(prog).map(function (x) { return '<li>' + x + '</li>'; }).join('');
+    st.className = 'status ok'; st.textContent = 'parsed: ' + r.nodes.length + ' nodes';
+    showSource(null);
+  } catch (e) {
+    st.className = 'status err';
+    st.textContent = (e.line ? 'line ' + e.line + ', col ' + e.col + ': ' : '') + 'syntax error: ' + e.message;
+  }
+}
+function fit() {
+  var svg = $('treebox').querySelector('svg'); if (!svg) return;
+  var W = +svg.getAttribute('width'), H = +svg.getAttribute('height'), avail = $('treebox').clientWidth - 2;
+  var k = W > avail ? Math.max(0.62, avail / W) : 1;
+  svg.style.width = (W * k) + 'px'; svg.style.height = (H * k) + 'px';
+}
+window.addEventListener('resize', fit);
+$('treebox').addEventListener('click', function (ev) {
+  var g = ev.target.closest('g.node'); if (!g) return;
+  document.querySelectorAll('.n-box.hot').forEach(function (b) { b.classList.remove('hot'); });
+  g.querySelector('rect').classList.add('hot');
+  var n = lastNodes[+g.dataset.i]; showSource(n.s, n.e);
+});
+sel.addEventListener('change', function () { srcEl.value = PRESETS[sel.value][1]; run(); });
+srcEl.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+document.querySelectorAll('input[name=bind], #showNull, #linked').forEach(function (i) { i.addEventListener('change', run); });
+srcEl.addEventListener('keydown', function (e) {
+  if (e.key === 'Tab') { e.preventDefault(); var s = srcEl.selectionStart; srcEl.setRangeText('    ', s, srcEl.selectionEnd, 'end'); run(); }
+});
+
+/* tabs */
+var tbtn = document.querySelectorAll('#outtabs .tabbar button'), tpan = document.querySelectorAll('#outtabs .panel');
+tbtn.forEach(function (b) { b.addEventListener('click', function () {
+  tbtn.forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+  tpan.forEach(function (p) { p.hidden = p.dataset.panel !== b.dataset.p; });
+}); });
+
+var start = 2, h = (location.hash || '').replace('#', '').toLowerCase(), hb = h.replace(/-outer$/, '').replace(/-/g, ' ');
+for (var pi = PRESETS.length - 1; pi >= 0; pi--) { if (hb && PRESETS[pi][0].toLowerCase().indexOf(hb) === 0) start = pi; }
+sel.value = start; srcEl.value = PRESETS[start][1];
+if (/outer/.test(h)) document.querySelector('input[value=outer]').checked = true;
+run();
+})();
+</script>
+</body>
+</html>

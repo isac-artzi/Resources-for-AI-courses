@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dangling Else and Its AST · Principles of Compiler Design</title>
+<link rel="stylesheet" href="../assets/compiler-design.css">
+<style>
+.note p b, .warn p b, .key p b, .key li b { display: inline; font: inherit; font-weight: 700; text-transform: none; letter-spacing: 0; color: inherit; margin: 0; }
+.twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 760px) { .twocol { grid-template-columns: 1fr; } }
+.twocol h4 { margin-top: 0; }
+td.diff { color: var(--err); font-weight: 700; }
+.flip { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin-bottom: .8rem; }
+.flip button { font: 600 .78rem var(--mono); border: 0; background: var(--surface); color: var(--muted); padding: .35rem .9rem; cursor: pointer; }
+.flip button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <p class="eyebrow">Topic 5 · Companion page · Week 13</p>
+    <h1>The Dangling Else and Its AST</h1>
+    <p class="lede">One string of tokens, two legal trees. Which <code>NODE_IF</code> gets the <code>else</code> pointer decides what the program does, and no phase after the parser can tell that the wrong tree was built.</p>
+    <nav class="crumbs"><a href="../index.html">All topics</a> &nbsp;›&nbsp; <a href="index.html">Topic 5</a> &nbsp;›&nbsp; Dangling else</nav>
+  </div>
+</header>
+<main class="wrap">
+
+<h2><span class="secnum">1</span>The problem</h2>
+<p>The natural grammar for <code>if</code> has two rules:</p>
+<pre><code>stmt -> 'if' '(' expr ')' stmt
+      | 'if' '(' expr ')' stmt 'else' stmt
+      | other</code></pre>
+<p>Now parse this. The indentation is a deliberate lie: the scanner throws it away.</p>
+<pre><code><span class="kw">if</span> (a &gt; 0)
+    <span class="kw">if</span> (b &gt; 0)
+        print(1);
+<span class="kw">else</span>
+    print(2);</code></pre>
+<p>Both readings below derive exactly these tokens from the grammar above. A grammar that allows two parse trees for one input is <b>ambiguous</b>, and this is the textbook example (Dragon §4.3.2).</p>
+
+<h2><span class="secnum">2</span>Two trees from the same tokens</h2>
+<figure class="dia">
+<svg viewBox="0 0 780 272" role="img" aria-label="Two abstract syntax trees for the same tokens"><text class="d-t" x="190" y="22" text-anchor="middle">Reading A: else → inner if</text><text class="d-s2" x="190" y="38" text-anchor="middle">what C specifies; bison's default shift</text><text class="d-t" x="590" y="22" text-anchor="middle">Reading B: else → outer if</text><text class="d-s2" x="590" y="38" text-anchor="middle">what the indentation suggests</text><line x1="390" y1="10" x2="390" y2="262" class="d-dash"/><path class="d-line" d="M190,82 C190,107.0 60,107.0 60,132"/><text class="d-edge" x="119.0" y="110.0" text-anchor="end" style="">condition</text><path class="d-line" d="M190,82 C190,107.0 190,107.0 190,132"/><text class="d-edge" x="194.0" y="110.0" text-anchor="start" style="">then</text><path class="d-line" d="M190,82 C190,107.0 320,107.0 320,132"/><text class="d-edge" x="261.0" y="110.0" text-anchor="start" style="">else</text><path class="d-line" d="M190,162 C190,192.0 95,192.0 95,222"/><text class="d-edge" x="136.5" y="195.0" text-anchor="end" style="">condition</text><path class="d-line" d="M190,162 C190,192.0 190,192.0 190,222"/><text class="d-edge" x="194.0" y="195.0" text-anchor="start" style="">then</text><path class="d-line hot" d="M190,162 C190,192.0 285,192.0 285,222"/><text class="d-edge" x="243.5" y="195.0" text-anchor="start" style="fill:var(--accent);font-weight:700">else</text><rect class="d-box " x="148.0" y="52" width="84" height="30" rx="5"/><text class="d-t" x="190" y="65" text-anchor="middle">NODE_IF</text><text class="d-s" x="190" y="77" text-anchor="middle">(outer)</text><rect class="d-box " x="18.0" y="132" width="84" height="30" rx="5"/><text class="d-t" x="60" y="145" text-anchor="middle">a > 0</text><text class="d-s" x="60" y="157" text-anchor="middle">NODE_BINOP</text><rect class="d-box on" x="148.0" y="132" width="84" height="30" rx="5"/><text class="d-t" x="190" y="145" text-anchor="middle">NODE_IF</text><text class="d-s" x="190" y="157" text-anchor="middle">(inner)</text><rect x="296" y="137" width="48" height="20" rx="4" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/><text class="d-s2" x="320" y="151" text-anchor="middle">NULL</text><rect class="d-box " x="53.0" y="222" width="84" height="30" rx="5"/><text class="d-t" x="95" y="235" text-anchor="middle">b > 0</text><text class="d-s" x="95" y="247" text-anchor="middle">NODE_BINOP</text><rect class="d-box " x="148.0" y="222" width="84" height="30" rx="5"/><text class="d-t" x="190" y="235" text-anchor="middle">print(1)</text><text class="d-s" x="190" y="247" text-anchor="middle">NODE_PRINT</text><rect class="d-box alt" x="243.0" y="222" width="84" height="30" rx="5"/><text class="d-t" x="285" y="235" text-anchor="middle">print(2)</text><text class="d-s" x="285" y="247" text-anchor="middle">NODE_PRINT</text><path class="d-line" d="M590,82 C590,107.0 460,107.0 460,132"/><text class="d-edge" x="519.0" y="110.0" text-anchor="end" style="">condition</text><path class="d-line" d="M590,82 C590,107.0 590,107.0 590,132"/><text class="d-edge" x="594.0" y="110.0" text-anchor="start" style="">then</text><path class="d-line hot" d="M590,82 C590,107.0 720,107.0 720,132"/><text class="d-edge" x="661.0" y="110.0" text-anchor="start" style="fill:var(--accent);font-weight:700">else</text><path class="d-line" d="M590,162 C590,192.0 495,192.0 495,222"/><text class="d-edge" x="536.5" y="195.0" text-anchor="end" style="">condition</text><path class="d-line" d="M590,162 C590,192.0 590,192.0 590,222"/><text class="d-edge" x="594.0" y="195.0" text-anchor="start" style="">then</text><path class="d-line" d="M590,162 C590,192.0 685,192.0 685,222"/><text class="d-edge" x="643.5" y="195.0" text-anchor="start" style="">else</text><rect class="d-box on" x="548.0" y="52" width="84" height="30" rx="5"/><text class="d-t" x="590" y="65" text-anchor="middle">NODE_IF</text><text class="d-s" x="590" y="77" text-anchor="middle">(outer)</text><rect class="d-box " x="418.0" y="132" width="84" height="30" rx="5"/><text class="d-t" x="460" y="145" text-anchor="middle">a > 0</text><text class="d-s" x="460" y="157" text-anchor="middle">NODE_BINOP</text><rect class="d-box " x="548.0" y="132" width="84" height="30" rx="5"/><text class="d-t" x="590" y="145" text-anchor="middle">NODE_IF</text><text class="d-s" x="590" y="157" text-anchor="middle">(inner)</text><rect class="d-box alt" x="678.0" y="132" width="84" height="30" rx="5"/><text class="d-t" x="720" y="145" text-anchor="middle">print(2)</text><text class="d-s" x="720" y="157" text-anchor="middle">NODE_PRINT</text><rect class="d-box " x="453.0" y="222" width="84" height="30" rx="5"/><text class="d-t" x="495" y="235" text-anchor="middle">b > 0</text><text class="d-s" x="495" y="247" text-anchor="middle">NODE_BINOP</text><rect class="d-box " x="548.0" y="222" width="84" height="30" rx="5"/><text class="d-t" x="590" y="235" text-anchor="middle">print(1)</text><text class="d-s" x="590" y="247" text-anchor="middle">NODE_PRINT</text><rect x="661" y="227" width="48" height="20" rx="4" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/><text class="d-s2" x="685" y="241" text-anchor="middle">NULL</text></svg>
+<figcaption><b>Figure 1.</b> The only difference is one pointer. In Reading A the inner <code>NODE_IF</code>'s <code>else</code> points at <code>print(2)</code> and the outer one's is <code>NULL</code>; in Reading B it is the other way round. Same node count, same node types, same depth.</figcaption>
+</figure>
+<p>In terms of the struct you add to <code>ast.h</code>:</p>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>outer <code>NODE_IF</code> → <code>else_stmt</code></th><th>inner <code>NODE_IF</code> → <code>else_stmt</code></th></tr></thead>
+<tbody>
+<tr><td>Reading A (C rule)</td><td><code>NULL</code></td><td><code>NODE_PRINT(2)</code></td></tr>
+<tr><td>Reading B</td><td><code>NODE_PRINT(2)</code></td><td><code>NULL</code></td></tr>
+</tbody></table></div>
+<p>The decision is made by one call. In Reading A the parser builds <code>createIf(b&gt;0, print(1), print(2))</code> first and passes it as the then-branch of <code>createIf(a&gt;0, …, NULL)</code>. In Reading B it builds <code>createIf(b&gt;0, print(1), NULL)</code> and passes the <code>print(2)</code> to the outer call. Open the <a href="ast-explorer.html#dangling">AST Explorer</a> and flip its "dangling else binds to" option to watch the pointer move.</p>
+
+<h2><span class="secnum">3</span>Where the parser has to choose</h2>
+<figure class="dia">
+<svg viewBox="0 0 780 250" role="img" aria-label="Parser stack at the shift-reduce conflict">
+<text class="d-s" x="20" y="22">parser stack (top at right)</text>
+<text class="d-s" x="560" y="22">lookahead</text>
+<rect class="d-box " x="20" y="34" width="34" height="30" rx="4"/><text class="d-lbl" x="37.0" y="54" text-anchor="middle">IF</text><rect class="d-box " x="58" y="34" width="34" height="30" rx="4"/><text class="d-lbl" x="75.0" y="54" text-anchor="middle">(</text><rect class="d-box " x="96" y="34" width="54" height="30" rx="4"/><text class="d-lbl" x="123.0" y="54" text-anchor="middle">expr</text><rect class="d-box " x="154" y="34" width="34" height="30" rx="4"/><text class="d-lbl" x="171.0" y="54" text-anchor="middle">)</text><rect class="d-box on" x="192" y="34" width="34" height="30" rx="4"/><text class="d-lbl" x="209.0" y="54" text-anchor="middle">IF</text><rect class="d-box on" x="230" y="34" width="34" height="30" rx="4"/><text class="d-lbl" x="247.0" y="54" text-anchor="middle">(</text><rect class="d-box on" x="268" y="34" width="54" height="30" rx="4"/><text class="d-lbl" x="295.0" y="54" text-anchor="middle">expr</text><rect class="d-box on" x="326" y="34" width="34" height="30" rx="4"/><text class="d-lbl" x="343.0" y="54" text-anchor="middle">)</text><rect class="d-box on" x="364" y="34" width="54" height="30" rx="4"/><text class="d-lbl" x="391.0" y="54" text-anchor="middle">stmt</text><text class="d-lbl" x="428" y="55" style="font-size:18px">•</text><rect class="d-box alt" x="560" y="34" width="60" height="30" rx="4"/><text class="d-lbl" x="590" y="54" text-anchor="middle">ELSE</text><text class="d-s" x="630" y="54">print(2) ;</text><path class="d-dash" d="M192,68 v6 H418 v-6"/><text class="d-s2" x="305.0" y="86" text-anchor="middle">a complete  IF ( expr ) stmt  sits on top: the inner if, so far without else</text><path class="d-line hot" d="M250,96 C250,130 150,130 150,150" marker-end="url(#ah)"/>
+<path class="d-line" d="M430,96 C430,130 560,130 560,150" marker-end="url(#ah2)"/>
+<rect class="d-box on" x="30" y="152" width="250" height="80" rx="6"/>
+<text class="d-t" x="155" y="174" text-anchor="middle">SHIFT the ELSE</text>
+<text class="d-s" x="155" y="194" text-anchor="middle">IF ( expr ) stmt • ELSE stmt</text>
+<text class="d-s2" x="155" y="214" text-anchor="middle">inner if keeps going and owns the else</text>
+<text class="d-s2" x="155" y="227" text-anchor="middle">→ Reading A</text>
+<rect class="d-box" x="440" y="152" width="250" height="80" rx="6"/>
+<text class="d-t" x="565" y="174" text-anchor="middle">REDUCE now</text>
+<text class="d-s" x="565" y="194" text-anchor="middle">IF ( expr ) stmt •   ⇒  stmt</text>
+<text class="d-s2" x="565" y="214" text-anchor="middle">inner if closes; outer if then takes the else</text>
+<text class="d-s2" x="565" y="227" text-anchor="middle">→ Reading B</text>
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8z" style="fill:var(--accent)"/></marker>
+<marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8z" style="fill:var(--muted)"/></marker></defs>
+</svg>
+<figcaption><b>Figure 2.</b> The LR parser's configuration when it reads <code>else</code>. The item <code>IF ( expr ) stmt •</code> says "reduce", the item <code>IF ( expr ) stmt • ELSE stmt</code> says "shift". That is the one shift/reduce conflict <code>bison -v</code> reports in <code>parser.output</code>. Shifting yields Reading A; reducing yields Reading B.</figcaption>
+</figure>
+
+<h2><span class="secnum">4</span>Impact downstream: different programs</h2>
+<p>Every phase after the parser trusts the tree. Semantic analysis passes both (both are well-typed). The lowering in <code>tac.c</code> faithfully translates whichever tree it is handed:</p>
+<div class="flip" role="group" aria-label="Show TAC for"><button aria-pressed="true" data-r="A">TAC for Reading A</button><button aria-pressed="false" data-r="B">TAC for Reading B</button></div>
+<div class="twocol">
+<div>
+<pre><code id="tacA">    t0 = a &gt; 0
+    ifFalse t0 goto L0       <span class="cm"># outer: no else, jump to its end</span>
+    t1 = b &gt; 0
+    ifFalse t1 goto L1       <span class="cm"># inner has the else</span>
+    print 1
+    goto L2
+L1: print 2                  <span class="cm"># runs when a &gt; 0 and b &lt;= 0</span>
+L2:
+L0:</code></pre>
+</div>
+<div>
+<pre><code id="tacB" style="opacity:.45">    t0 = a &gt; 0
+    ifFalse t0 goto L0       <span class="cm"># outer has the else</span>
+    t1 = b &gt; 0
+    ifFalse t1 goto L2       <span class="cm"># inner: no else</span>
+    print 1
+L2:
+    goto L1
+L0: print 2                  <span class="cm"># runs when a &lt;= 0</span>
+L1:</code></pre>
+</div>
+</div>
+<div class="tablewrap"><table>
+<thead><tr><th>Input</th><th>Reading A prints</th><th>Reading B prints</th></tr></thead>
+<tbody>
+<tr><td><code>a &gt; 0, b &gt; 0</code></td><td>1</td><td>1</td></tr>
+<tr><td><code>a &gt; 0, b &lt;= 0</code></td><td>2</td><td class="diff">nothing</td></tr>
+<tr><td><code>a &lt;= 0, b &gt; 0</code></td><td>nothing</td><td class="diff">2</td></tr>
+<tr><td><code>a &lt;= 0, b &lt;= 0</code></td><td>nothing</td><td class="diff">2</td></tr>
+</tbody></table></div>
+<div class="warn"><b>Why this bug is dangerous</b>
+<p>The wrong tree is a perfectly valid tree. It type-checks, lowers, assembles and runs. Nothing downstream can raise an error, and the input <code>a &gt; 0, b &gt; 0</code> gives the same answer under both readings, so a test that only tries the "everything true" case passes. The only defences are a <b>discriminating test</b> (one input where the readings differ, such as <code>a = 1, b = 0</code>, expecting <code>2</code>) and checking the <code>printAST</code> dump directly.</p></div>
+
+<h2><span class="secnum">5</span>The fixes, and what each does to the grammar</h2>
+<h3>Default: let bison shift</h3>
+<p>Given the ambiguous grammar, bison resolves a shift/reduce conflict by shifting and prints <code>warning: 1 shift/reduce conflict</code>. Shifting is Reading A, the one C wants. It works, but the warning stays, and a warning you have learned to ignore will hide the next, real conflict.</p>
+
+<h3>Precedence: make the choice explicit</h3>
+<pre><code><span class="kw">%nonassoc</span> LOWER_THAN_ELSE      <span class="cm">/* declared first = weaker */</span>
+<span class="kw">%nonassoc</span> ELSE
+
+stmt : IF '(' expr ')' stmt  <span class="kw">%prec</span> LOWER_THAN_ELSE
+     | IF '(' expr ')' stmt ELSE stmt
+     ;</code></pre>
+<p>Bison compares the precedence of the <b>rule</b> it could reduce (given by <code>%prec</code>) with the precedence of the <b>lookahead token</b> it could shift. Later declarations bind tighter, so <code>ELSE</code> outranks the else-less rule and the parser shifts. Same tree as the default, no warning.</p>
+<div class="warn"><b>What happens if you swap the two lines</b>
+<p>Now the else-less rule outranks <code>ELSE</code>, so on seeing <code>else</code> the parser <em>always</em> reduces. That does not hand the else to the outer <code>if</code>; it means <code>else</code> can never be shifted at all. We built both versions of a small test grammar with bison and fed them the same input:</p>
+<pre><code><span class="cm"># correct order</span>
+$ ./parser 'if (a) if (b) print(1); else print(2);'
+reduce IF-ELSE                <span class="cm"># inner if takes the else</span>
+reduce IF-no-else             <span class="cm"># outer if has none</span>
+
+<span class="cm"># swapped order</span>
+$ bison parser.y
+parser.y:12.7-68: warning: rule useless in parser due to conflicts [-Wother]
+$ ./parser 'if (a) if (b) print(1); else print(2);'
+reduce IF-no-else
+reduce IF-no-else
+syntax error
+$ ./parser 'if (a) print(1); else print(2);'     <span class="cm"># even with no nesting</span>
+reduce IF-no-else
+syntax error</code></pre>
+<p>Swapping the lines does not produce Reading B. It makes the if-else rule unusable, and every <code>else</code> in every program becomes a syntax error. Reading B cannot be had from precedence at all, because by the time the outer <code>if</code> could claim the <code>else</code>, the inner one has already been reduced and the else is still unconsumed.</p></div>
+
+<h3>Rewrite the grammar: matched and unmatched statements</h3>
+<pre><code>stmt      -> matched | unmatched
+matched   -> 'if' '(' expr ')' matched 'else' matched
+           | other
+unmatched -> 'if' '(' expr ')' stmt
+           | 'if' '(' expr ')' matched 'else' unmatched</code></pre>
+<p>Between an <code>if</code> and its <code>else</code> only a <em>matched</em> statement may appear, so an else-less <code>if</code> can never sit there. The grammar is no longer ambiguous and has no conflict to resolve. The cost: every rule that ends in <code>stmt</code> (<code>while</code>, <code>for</code>) has to be written twice, once matched and once unmatched, and so does every statement you add later.</p>
+
+<h3>Change the language</h3>
+<p>Many newer languages remove the ambiguity at the source. Go, Rust and Swift require braces around every branch; Ada, Fortran and the Unix shell close an <code>if</code> with a keyword (<code>end if</code>, <code>fi</code>); Python makes indentation significant, so the lie in the example above would not even be possible. In C-family languages, writing the braces yourself is the same fix applied by hand:</p>
+<pre><code><span class="kw">if</span> (a &gt; 0) {
+    <span class="kw">if</span> (b &gt; 0) print(1);
+}
+<span class="kw">else</span> print(2);              <span class="cm">/* now unambiguously Reading B */</span></code></pre>
+
+<h2><span class="secnum">6</span>Summary</h2>
+<div class="key"><b>Remember</b>
+<ul>
+<li>The tokens are ambiguous; the AST is not. The parser has to pick one tree, and the pick is a single pointer: which <code>NODE_IF</code> gets a non-NULL <code>else</code>.</li>
+<li>C's rule: <code>else</code> belongs to the nearest unmatched <code>if</code>. In an LR parser that means <b>shift</b>.</li>
+<li>Default shift, <code>%prec</code> in the right order, and the matched/unmatched grammar all build the same tree. Swapped precedence builds no tree at all for any <code>else</code>.</li>
+<li>A wrong tree survives every later phase, so test it with an input that separates the two readings.</li>
+</ul></div>
+
+<h2><span class="secnum">7</span>Self-check</h2>
+<div class="quiz" data-answer="2">
+  <p class="q">In the example, which input distinguishes Reading A from Reading B with A printing something and B printing nothing?</p>
+  <button class="opt">a = 1, b = 1</button>
+  <button class="opt">a = 0, b = 1</button>
+  <button class="opt">a = 1, b = 0</button>
+  <p class="fb" data-fb="With a > 0 and b <= 0, Reading A takes the inner else and prints 2; in Reading B the inner if has no else and nothing prints."></p>
+</div>
+<div class="quiz" data-answer="1">
+  <p class="q">Your compiler built Reading B by mistake. Which phase reports an error?</p>
+  <button class="opt">Semantic analysis</button>
+  <button class="opt">None: the tree is valid, so only a test of the output catches it</button>
+  <button class="opt">The assembler</button>
+  <p class="fb" data-fb="Both trees are well-formed and well-typed. The program just does something else."></p>
+</div>
+<div class="quiz" data-answer="0">
+  <p class="q">You swap the two %nonassoc lines. What does the parser do with if (a) print(1); else print(2);?</p>
+  <button class="opt">Syntax error: on ELSE it always reduces, so ELSE can never be shifted</button>
+  <button class="opt">Attaches the else to the outer if</button>
+  <button class="opt">The same as before; %prec overrides declaration order</button>
+  <p class="fb" data-fb="Bison even warns that the if-else rule is useless. There is no nesting here and it still fails."></p>
+</div>
+
+<footer class="pagefoot">
+  <span>Principles of Compiler Design</span>
+  <span><a href="lecture-notes.html">Topic 5 lecture notes</a> · <a href="ast-explorer.html">AST Explorer</a> · <a href="if-vs-switch.html">if vs switch</a></span>
+</footer>
+</main>
+<script>
+(function () {
+  var bs = document.querySelectorAll('.flip button');
+  bs.forEach(function (b) { b.addEventListener('click', function () {
+    bs.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    document.getElementById('tacA').style.opacity = b.dataset.r === 'A' ? 1 : .45;
+    document.getElementById('tacB').style.opacity = b.dataset.r === 'B' ? 1 : .45;
+  }); });
+  document.querySelectorAll('.quiz').forEach(function (q) {
+    var ans = +q.dataset.answer, fb = q.querySelector('.fb');
+    q.querySelectorAll('.opt').forEach(function (o, i) {
+      o.addEventListener('click', function () {
+        q.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('right', 'wrong'); });
+        o.classList.add(i === ans ? 'right' : 'wrong');
+        fb.textContent = (i === ans ? 'Right. ' : 'Not quite. ') + fb.dataset.fb; fb.classList.add('shown');
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>if vs switch: Is One Faster? · Principles of Compiler Design</title>
+<link rel="stylesheet" href="../assets/compiler-design.css">
+<style>
+.note p b, .warn p b, .key p b, .key li b { display: inline; font: inherit; font-weight: 700; text-transform: none; letter-spacing: 0; color: inherit; margin: 0; }
+.calc { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 1rem 1.1rem; margin-bottom: 1.5rem; }
+.calc .row { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1.2rem; }
+@media (max-width: 700px) { .calc .row { grid-template-columns: 1fr; } }
+.calc label { display: block; font: 600 .74rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: .25rem; }
+.calc input[type=text], .calc select { width: 100%; font: .9rem var(--mono); color: var(--text); background: var(--code-bg); border: 1px solid var(--border); border-radius: 5px; padding: .4rem .55rem; }
+.calc .presets { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 .2rem; }
+.calc .presets button { font: .74rem var(--mono); cursor: pointer; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 999px; padding: .2rem .65rem; }
+.calc .presets button:hover { border-color: var(--accent); color: var(--accent); }
+.verdict { margin: .9rem 0 .4rem; padding: .6rem .8rem; border-radius: 6px; background: color-mix(in srgb, var(--ok) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--border)); font-size: .95rem; }
+.bars svg { width: 100%; height: auto; display: block; }
+.b-bar { fill: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
+.b-bar.w { fill: none; stroke: var(--accent); stroke-dasharray: 3 2; }
+.b-lbl { fill: var(--text); font: 600 12px var(--mono); }
+.b-val { fill: var(--muted); font: 11px var(--mono); }
+td.num, th.num { text-align: right; font-family: var(--mono); }
+tr.pick td { background: color-mix(in srgb, var(--ok) 9%, transparent); font-weight: 600; }
+.twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 760px) { .twocol { grid-template-columns: 1fr; } }
+.twocol h4 { margin-top: 0; }
+.bench td:nth-child(n+2) { font-family: var(--mono); text-align: right; }
+.bench th:nth-child(n+2) { text-align: right; }
+.bench .slow { color: var(--err); font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <p class="eyebrow">Topic 5 · Companion page · Week 13</p>
+    <h1>if vs switch: Is One Faster?</h1>
+    <p class="lede">What each construct costs once it is lowered, why the answer depends on the compiler more than on the programmer, and a calculator for the three ways to dispatch a switch.</p>
+    <nav class="crumbs"><a href="../index.html">All topics</a> &nbsp;›&nbsp; <a href="index.html">Topic 5</a> &nbsp;›&nbsp; if vs switch</nav>
+  </div>
+</header>
+<main class="wrap">
+
+<div class="key"><b>The short answer</b>
+<p>The construct itself is not faster. A <code>switch</code> on one integer and an <code>if</code>/<code>else if</code> chain testing that same integer against constants mean the same thing. What differs is what the compiler is <em>allowed to assume</em>. A <code>switch</code> promises one evaluation of one integer, constant labels, and distinct values, and those promises make a jump table or a binary search legal without further proof. An <code>if</code> chain makes no such promise, so the compiler must prove it before it can do the same.</p>
+<p>Optimizing compilers do prove it: at <code>-O2</code>, GCC and Clang turned our if-chain into exactly the code they produced for the switch. Without optimization, and in the compiler you are building, the if-chain stays a linear chain of compares.</p></div>
+
+<h2><span class="secnum">1</span>Same behavior, different trees, different lowering</h2>
+<p>Here is one decision written both ways. Paste either into the <a href="ast-explorer.html">AST Explorer</a> to see the trees.</p>
+<div class="twocol">
+<div>
+<h4>if / else-if chain</h4>
+<pre><code>if (x == 1) print(10);
+else if (x == 2) print(20);
+else if (x == 3) print(30);
+else print(0);</code></pre>
+<pre><code>    t0 = x == 1
+    ifFalse t0 goto L0
+    print 10
+    goto L1
+L0: t1 = x == 2
+    ifFalse t1 goto L2
+    print 20
+    goto L3
+L2: t2 = x == 3
+    ifFalse t2 goto L4
+    print 30
+    goto L5
+L4: print 0
+L5:
+L3:
+L1:</code></pre>
+<p>A right-leaning chain of <code>NODE_IF</code>. Each test is a separate expression that the tree does not relate to the others, so the natural lowering is <b>one compare per test, in order</b>: <i>k</i> compares to reach the <i>k</i>-th case, <i>n</i> to reach the else.</p>
+</div>
+<div>
+<h4>switch</h4>
+<pre><code>switch (x) {
+  case 1: print(10); break;
+  case 2: print(20); break;
+  case 3: print(30); break;
+  default: print(0);
+}</code></pre>
+<pre><code>    t0 = x == 1          # linear dispatch
+    if t0 goto L1
+    t1 = x == 2
+    if t1 goto L2
+    t2 = x == 3
+    if t2 goto L3
+    goto L4
+L1: print 10
+    goto L0              # break
+L2: print 20
+    goto L0
+L3: print 30
+    goto L0
+L4: print 0
+L0:</code></pre>
+<p>One <code>NODE_SWITCH</code> with a flat list of <code>NODE_CASE</code>. The compiler sees the whole set of case values at once, so it can choose the dispatch strategy: this <b>linear chain</b>, a <b>jump table</b>, or a <b>binary search</b>.</p>
+</div>
+</div>
+<p>With a linear chain the two are equal in cost: same number of compares and jumps, in the same order. The switch only wins once the compiler uses what the flat case list tells it.</p>
+
+<h2><span class="secnum">2</span>The three dispatch strategies</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Strategy</th><th>Compares to dispatch</th><th>Extra memory</th><th>Branch the CPU sees</th><th>Good when</th></tr></thead>
+<tbody>
+<tr><td>Linear chain</td><td>1 … <i>n</i> (O(<i>n</i>)); depends on which case</td><td>none</td><td>up to <i>n</i> conditional branches, each easy to predict</td><td>few cases, or one case is far more common and listed first</td></tr>
+<tr><td>Jump table</td><td>1 bounds check, then one indexed load (O(1))</td><td>one entry per value in <code>min..max</code>, holes included</td><td>one <b>indirect</b> jump, hard to predict if <i>x</i> is random</td><td>many cases, values dense in their range</td></tr>
+<tr><td>Binary search</td><td>about log<sub>2</sub> <i>n</i> (O(log <i>n</i>))</td><td>none</td><td>a few conditional branches</td><td>many cases, values sparse (1, 5000, 90000)</td></tr>
+</tbody></table></div>
+<p>An if-chain written by hand only ever gets the first row unless the optimizer rebuilds it as a switch. That is the whole performance story in one sentence.</p>
+
+<h2><span class="secnum">3</span>Calculator: cost your own switch</h2>
+<p>Enter the case values and how <i>x</i> is distributed. The counts are compare instructions executed during dispatch, the measure used in the lecture notes. Bodies cost the same under every strategy, so they are left out.</p>
+<div class="calc">
+  <div class="row">
+    <div><label for="vals">Case values</label><input type="text" id="vals" value="1, 2, 3, 4, 5, 6, 7, 8"></div>
+    <div><label for="dist">How x is distributed</label>
+      <select id="dist">
+        <option value="uniform">uniform over the case values</option>
+        <option value="first">90% the first case listed</option>
+        <option value="last">90% the last case listed</option>
+        <option value="miss">50% not a case value (goes to default)</option>
+      </select></div>
+  </div>
+  <div class="presets"><span style="font:.74rem var(--mono);color:var(--muted);align-self:center">Activity 4 distributions:</span>
+    <button data-v="1, 2, 3">3 cases: 1, 2, 3</button>
+    <button data-v="1, 1000, 50000">3 cases: 1, 1000, 50000</button>
+    <button data-v="range:1:200">200 cases: 1..200</button>
+    <button data-v="scatter:200:2000000">200 cases over 0..2,000,000</button>
+    <button data-v="1, 5000, 90000">self-check: 1, 5000, 90000</button>
+  </div>
+  <div class="tablewrap" style="margin-top:.8rem"><table id="costtab">
+    <thead><tr><th>Strategy</th><th class="num">avg compares</th><th class="num">worst</th><th class="num">table entries</th><th>branch</th></tr></thead>
+    <tbody></tbody></table></div>
+  <div class="bars" id="bars"></div>
+  <div class="verdict" id="verdict"></div>
+  <div class="tabs" id="tactabs" style="margin-top:1rem;margin-bottom:0">
+    <div class="tabbar"><button data-p="0" aria-selected="true">TAC: linear chain</button><button data-p="1" aria-selected="false">TAC: jump table</button><button data-p="2" aria-selected="false">TAC: binary search</button></div>
+    <div class="panel" data-panel="0"><pre><code id="tac0"></code></pre></div>
+    <div class="panel" data-panel="1" hidden><pre><code id="tac1"></code></pre></div>
+    <div class="panel" data-panel="2" hidden><pre><code id="tac2"></code></pre></div>
+  </div>
+</div>
+<div class="note"><b>About the recommendation</b><p>The calculator picks a jump table when there are at least 4 cases and they fill at least 40% of their range, and a binary search when they are sparser. GCC and Clang use the same kind of rule, a minimum case count plus a density threshold, but the exact numbers vary by compiler version, target and optimization level.</p></div>
+
+<h2><span class="secnum">4</span>What real compilers do</h2>
+<p>Below, GCC 13.3 and Clang 18.1 on x86-64 compiled the same program twice: once as a <code>switch</code> with six cases (1..6) and a default, and once as the equivalent <code>if</code>/<code>else if</code> chain. Each body calls a function <code>g</code>.</p>
+<div class="tabs" id="asmtabs">
+  <div class="tabbar">
+    <button data-p="0" aria-selected="true">gcc -O0: if-chain</button>
+    <button data-p="1" aria-selected="false">gcc -O0: switch</button>
+    <button data-p="2" aria-selected="false">gcc -O2: both</button>
+    <button data-p="3" aria-selected="false">gcc -O2: sparse switch</button>
+  </div>
+  <div class="panel" data-panel="0"><pre><code>s_if:                        <span class="cm"># no optimization: a compare per test, in source order</span>
+    cmpl    $1, -4(%rbp)
+    jne     .L30
+    movl    $1, %edi
+    call    g
+    jmp     .L37
+.L30:
+    cmpl    $2, -4(%rbp)
+    jne     .L32
+    movl    $7, %edi
+    call    g
+    jmp     .L37
+.L32:
+    cmpl    $3, -4(%rbp)
+    ...                      <span class="cm"># and so on, 6 compares to reach the else</span></code></pre></div>
+  <div class="panel" data-panel="1" hidden><pre><code>s_switch:                    <span class="cm"># even at -O0, gcc builds a jump table for a dense switch</span>
+    cmpl    $6, -4(%rbp)     <span class="cm"># ONE unsigned bounds check: x &gt; 6 (or negative) → default</span>
+    ja      .L20
+    movl    -4(%rbp), %eax
+    leaq    0(,%rax,4), %rdx
+    leaq    .L22(%rip), %rax
+    movl    (%rdx,%rax), %eax  <span class="cm"># load the table entry for x</span>
+    cltq
+    leaq    .L22(%rip), %rdx
+    addq    %rdx, %rax
+    jmp     *%rax            <span class="cm"># indirect jump to the case body</span>
+.L22:                        <span class="cm"># the table: 7 entries for x = 0..6</span>
+    .long   .L20-.L22        <span class="cm"># x = 0 is a hole → default</span>
+    .long   .L27-.L22        <span class="cm"># case 1</span>
+    .long   .L26-.L22        <span class="cm"># case 2</span>
+    ...</code></pre></div>
+  <div class="panel" data-panel="2" hidden><pre><code>s_if:                        <span class="cm"># -O2: the if-chain was recognized and rebuilt as a switch</span>
+    cmpl    $6, %edi
+    ja      .L18
+    leaq    .L20(%rip), %rdx
+    movl    %edi, %edi
+    movslq  (%rdx,%rdi,4), %rax
+    addq    %rdx, %rax
+    jmp     *%rax            <span class="cm"># same jump table as s_switch, instruction for instruction</span></code></pre>
+<p style="font-size:.9rem">The two functions compile to identical code at <code>-O1</code> and <code>-O2</code>. When every case body only produces a value, it goes further: for <code>return 10</code> … <code>return 60</code> GCC replaced <em>both</em> versions with arithmetic (<code>x * 10</code> after one range check), and Clang turned both into a lookup table of values. No branch to a body at all.</p></div>
+  <div class="panel" data-panel="3" hidden><pre><code>sparse:                      <span class="cm"># cases 1, 7, 42, 5000, 90000, 123456: too sparse for a table</span>
+    cmpl    $5000, %edi      <span class="cm"># root of the binary search</span>
+    je      .L27
+    jg      .L28             <span class="cm"># bigger half</span>
+    cmpl    $7, %edi
+    je      .L29
+    cmpl    $42, %edi
+    je      .L30
+    cmpl    $1, %edi
+    jne     .L32             <span class="cm"># default</span>
+    ...
+.L28:
+    cmpl    $90000, %edi
+    je      .L33
+    cmpl    $123456, %edi
+    ...</code></pre></div>
+</div>
+
+<h3>Measured: 64 cases, 20 million calls</h3>
+<p>Same experiment scaled to 64 dense cases (0..63), timed on a 2.3&nbsp;GHz Xeon cloud VM. Numbers are nanoseconds per call, typical of three runs; differences under about 20% are noise on this machine.</p>
+<div class="tablewrap"><table class="bench">
+<thead><tr><th>Input x</th><th>-O0 switch</th><th>-O0 if-chain</th><th>-O2 switch</th><th>-O2 if-chain</th></tr></thead>
+<tbody>
+<tr><td>always the first case</td><td>2.1</td><td>1.9</td><td>1.1</td><td>1.1</td></tr>
+<tr><td>always the last case</td><td>2.3</td><td class="slow">≈ 20</td><td>1.3</td><td>1.2</td></tr>
+<tr><td>uniformly random over all 64</td><td>13.9</td><td class="slow">≈ 21</td><td>8.5</td><td>8.6</td></tr>
+</tbody></table></div>
+<p>Three things to read from this table:</p>
+<ul>
+<li><b>Unoptimized, position matters for the if-chain and not for the switch.</b> The last case costs the chain 64 compares; the table costs the same as the first case.</li>
+<li><b>Optimized, there is no difference.</b> Both are the same machine code.</li>
+<li><b>A jump table is not free.</b> With random <i>x</i>, even the table costs about 8&nbsp;ns, against about 1&nbsp;ns when <i>x</i> never changes. That gap is the CPU mispredicting the indirect jump, not the table lookup. O(1) dispatch does not mean the branch is cheap.</li>
+</ul>
+
+<h2><span class="secnum">5</span>When the choice still matters</h2>
+<ul>
+<li><b>Side effects in the scrutinee.</b> <code>switch (next())</code> calls <code>next()</code> once. <code>if (next() == 1) … else if (next() == 2)</code> calls it up to <i>n</i> times and tests a different value each time. That is a difference in meaning, not speed.</li>
+<li><b>Conditions a switch cannot express.</b> Ranges (<code>x &lt; 10</code>), several variables, non-constant comparisons and floating point need <code>if</code>. None of these can become a jump table, whichever construct you write.</li>
+<li><b>Skewed inputs.</b> If one value is overwhelmingly common, an if-chain that tests it first does one predictable compare. Without profile data the compiler does not know which case is hot; with profile-guided optimization it can test that case before the table.</li>
+<li><b>Unoptimized builds and simple compilers.</b> Debug builds, interpreters and teaching compilers like ours lower what you wrote. There a dense switch beats a long if-chain, and the switch only wins if the code generator implements a table.</li>
+<li><b>Code size.</b> A table over a sparse range wastes memory and cache. Cases 1 and 90000 would need 90000 entries to save one compare.</li>
+</ul>
+
+<h2><span class="secnum">6</span>For your compiler</h2>
+<p>Your switch lowering in this topic is the linear chain, so for the compiler you hand in, <code>switch</code> and the equivalent if-chain cost exactly the same. Getting the speedup means teaching <code>tac.c</code> to choose: compute <i>n</i>, <code>min</code>, <code>max</code> and the density from the <code>NODE_CASE</code> list, emit a table (holes pointing at default) when dense, and a balanced compare tree when sparse. The calculator above generates the TAC for all three, so you can check your output against it.</p>
+
+<h2><span class="secnum">7</span>Self-check</h2>
+<div class="quiz" data-answer="1">
+  <p class="q">At -O2, why does GCC produce identical code for the switch and the equivalent if-chain?</p>
+  <button class="opt">Because switch is implemented as an if-chain internally</button>
+  <button class="opt">Because the optimizer proves the chain tests one value against distinct constants and rebuilds it as a switch</button>
+  <button class="opt">Because -O2 removes all jump tables</button>
+  <p class="fb" data-fb="The optimizer recognizes the chain's shape (one variable, constant comparisons, no side effects) and turns it into a switch, then applies the same dispatch choice to both."></p>
+</div>
+<div class="quiz" data-answer="2">
+  <p class="q">Cases are 1, 5000 and 90000. Which dispatch is best?</p>
+  <button class="opt">Jump table: O(1) always wins</button>
+  <button class="opt">It depends on whether you wrote switch or if</button>
+  <button class="opt">A compare chain or binary search: a table would need about 90,000 entries to serve 3 cases</button>
+  <p class="fb" data-fb="Density is 3/90000. With three cases a chain is at most three compares, and a binary search is barely better; the table is absurd."></p>
+</div>
+<div class="quiz" data-answer="0">
+  <p class="q">With random x, the -O2 jump table still costs about 8 ns per call against about 1 ns for a fixed x. Why?</p>
+  <button class="opt">The indirect jump is mispredicted when its target changes unpredictably</button>
+  <button class="opt">The table is reloaded from disk</button>
+  <button class="opt">Jump tables are O(n) for random inputs</button>
+  <p class="fb" data-fb="The table lookup is one load. The cost is the pipeline flush when the CPU guesses the wrong target for the indirect jump."></p>
+</div>
+
+<footer class="pagefoot">
+  <span>Principles of Compiler Design</span>
+  <span><a href="lecture-notes.html">Topic 5 lecture notes</a> · <a href="ast-explorer.html">AST Explorer</a> · <a href="dangling-else.html">Dangling else</a></span>
+</footer>
+</main>
+
+<script>
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+function parseVals(txt) {
+  var m;
+  if ((m = /^range:(-?\d+):(-?\d+)$/.exec(txt))) { var a = []; for (var i = +m[1]; i <= +m[2]; i++) a.push(i); return a; }
+  if ((m = /^scatter:(\d+):(\d+)$/.exec(txt))) {
+    var seed = 7, out = {}, n = +m[1], hi = +m[2];
+    function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+    while (Object.keys(out).length < n) out[Math.floor(rnd() * (hi + 1))] = 1;
+    return Object.keys(out).map(Number);
+  }
+  var seen = {}, vals = [];
+  txt.split(/[\s,;]+/).forEach(function (t) { if (/^-?\d+$/.test(t) && !seen[t]) { seen[t] = 1; vals.push(+t); } });
+  return vals;
+}
+
+/* compares executed by a balanced 3-way search (cmp; je; jl/jg) like gcc's */
+function bsCost(sorted, x) {
+  var lo = 0, hi = sorted.length - 1, c = 0;
+  while (lo <= hi) { var mid = (lo + hi) >> 1; c++; if (sorted[mid] === x) return c; if (x < sorted[mid]) hi = mid - 1; else lo = mid + 1; }
+  return c;
+}
+
+function compute() {
+  var raw = $('vals').value.trim();
+  var vals = parseVals(raw), n = vals.length;
+  var body = document.querySelector('#costtab tbody');
+  if (!n) { body.innerHTML = '<tr><td colspan="5">Enter at least one integer case value.</td></tr>'; $('bars').innerHTML = ''; $('verdict').textContent = ''; return; }
+  var sorted = vals.slice().sort(function (a, b) { return a - b; });
+  var mn = sorted[0], mx = sorted[n - 1], range = mx - mn + 1, density = n / range;
+  var dist = $('dist').value;
+
+  /* probability weights over case positions (source order), plus a miss weight */
+  var w = vals.map(function () { return 1; }), miss = 0;
+  if (dist === 'first') { w = vals.map(function (v, i) { return i === 0 ? 0.9 : (n > 1 ? 0.1 / (n - 1) : 0); }); if (n === 1) w[0] = 1; }
+  if (dist === 'last')  { w = vals.map(function (v, i) { return i === n - 1 ? 0.9 : (n > 1 ? 0.1 / (n - 1) : 0); }); if (n === 1) w[0] = 1; }
+  if (dist === 'miss')  { w = vals.map(function () { return 0.5 / n; }); miss = 0.5; }
+  var tot = w.reduce(function (a, b) { return a + b; }, 0) + miss;
+
+  var chainAvg = 0, bsAvg = 0, bsWorst = 0;
+  vals.forEach(function (v, i) { chainAvg += w[i] * (i + 1); var b = bsCost(sorted, v); bsAvg += w[i] * b; bsWorst = Math.max(bsWorst, b); });
+  /* a miss: the chain tests every case; the search runs to a leaf */
+  var bsMiss = Math.ceil(Math.log2(n + 1));
+  chainAvg += miss * n; bsAvg += miss * bsMiss; bsWorst = Math.max(bsWorst, bsMiss);
+  chainAvg /= tot; bsAvg /= tot;
+
+  var rows = [
+    { k: 'chain', name: 'Linear chain', avg: chainAvg, worst: n, mem: 0, br: 'conditional ×' + n + ' max' },
+    { k: 'table', name: 'Jump table', avg: 1, worst: 1, mem: range, br: '1 bounds check + 1 indirect' },
+    { k: 'bs', name: 'Binary search', avg: bsAvg, worst: bsWorst, mem: 0, br: 'conditional, ≈log₂n deep' }
+  ];
+  var pick = n < 4 ? 'chain' : density >= 0.4 ? 'table' : 'bs';
+  body.innerHTML = rows.map(function (r) {
+    return '<tr' + (r.k === pick ? ' class="pick"' : '') + '><td>' + r.name + (r.k === pick ? ' ✓' : '') + '</td><td class="num">' + r.avg.toFixed(2) + '</td><td class="num">' + r.worst +
+      '</td><td class="num">' + (r.mem ? r.mem.toLocaleString() : '0') + '</td><td>' + r.br + '</td></tr>';
+  }).join('');
+
+  /* bars */
+  var maxv = Math.max.apply(null, rows.map(function (r) { return r.worst; })), W = 640, rowH = 30, lw = 130, bw = W - lw - 190;
+  var svg = ['<svg viewBox="0 0 ' + W + ' ' + (rows.length * rowH + 22) + '" role="img" aria-label="Average and worst compares per strategy">'];
+  rows.forEach(function (r, i) {
+    var y = i * rowH + 4;
+    svg.push('<text class="b-lbl" x="0" y="' + (y + 16) + '">' + r.name + '</text>');
+    svg.push('<rect class="b-bar w" x="' + lw + '" y="' + (y + 3) + '" width="' + Math.max(2, bw * r.worst / maxv) + '" height="18" rx="2"/>');
+    svg.push('<rect class="b-bar" x="' + lw + '" y="' + (y + 3) + '" width="' + Math.max(2, bw * r.avg / maxv) + '" height="18" rx="2"/>');
+    svg.push('<text class="b-val" x="' + (lw + Math.max(2, bw * r.worst / maxv) + 6) + '" y="' + (y + 16) + '">' + r.avg.toFixed(1) + ' avg / ' + r.worst + ' worst</text>');
+  });
+  svg.push('<text class="b-val" x="' + lw + '" y="' + (rows.length * rowH + 18) + '">filled = average compares, outline = worst case</text></svg>');
+  $('bars').innerHTML = svg.join('');
+
+  var why = pick === 'chain' ? 'Only ' + n + ' case' + (n > 1 ? 's' : '') + ': a compare chain is short, needs no table, and every branch in it is easy for the CPU to predict.'
+          : pick === 'table' ? n + ' cases fill ' + Math.round(density * 100) + '% of ' + mn + '..' + mx + ': a ' + range.toLocaleString() + '-entry table dispatches with one bounds check, whichever case is taken.'
+          : n + ' cases fill only ' + (density * 100 < 0.1 ? (density * 100).toExponential(1) : (density * 100).toFixed(1)) + '% of ' + mn.toLocaleString() + '..' + mx.toLocaleString() + ': a table would need ' + range.toLocaleString() + ' entries. A binary search needs at most ' + bsWorst + ' compares and no memory.';
+  $('verdict').innerHTML = '<b>Pick: ' + rows.filter(function (r) { return r.k === pick; })[0].name + '.</b> ' + why +
+    (dist === 'first' && pick !== 'chain' ? ' With 90% of inputs on the first case, though, an if-chain testing that case first averages ' + chainAvg.toFixed(2) + ' compares: the one situation where hand-ordering beats the compiler\'s choice, unless it has profile data.' : '');
+
+  renderTac(vals, sorted, mn, mx, range);
+}
+
+function renderTac(vals, sorted, mn, mx, range) {
+  var LIM = 12;
+  var shown = vals.slice(0, LIM), more = vals.length > LIM;
+  var lab = {}; vals.forEach(function (v, i) { lab[v] = 'L' + (i + 1); });
+
+  var a = ['    # dispatch: one compare per case, in source order'];
+  shown.forEach(function (v, i) { a.push('    t' + i + ' = x == ' + v); a.push('    if t' + i + ' goto ' + lab[v] + '            # case ' + v); });
+  if (more) a.push('    ...                  # ' + (vals.length - LIM) + ' more cases');
+  a.push('    goto Ldef'); a.push('    # bodies follow, then L0: (exit)');
+  $('tac0').textContent = a.join('\n');
+
+  var b = [];
+  if (range > 100000) b.push('# ' + range.toLocaleString() + ' entries: shown for completeness, nobody would build this');
+  b.push('    t0 = x - ' + mn + '              # shift so the smallest case is index 0');
+  b.push('    ifFalse t0 <u ' + range + ' goto Ldef   # ONE unsigned compare catches x < ' + mn + ' and x > ' + mx);
+  b.push('    t1 = JT[t0]              # load the target label');
+  b.push('    goto *t1                 # indirect jump');
+  b.push(''); b.push('JT:                          # ' + range.toLocaleString() + ' entries, holes → Ldef');
+  var set = {}; vals.forEach(function (v) { set[v] = 1; });
+  var cnt = 0;
+  for (var v = mn; v <= mx && cnt < LIM; v++, cnt++) b.push('    .word ' + (set[v] ? lab[v] : 'Ldef') + '           # x = ' + v + (set[v] ? '' : '  (hole)'));
+  if (range > LIM) b.push('    ...                      # ' + (range - LIM).toLocaleString() + ' more entries');
+  $('tac1').textContent = b.join('\n');
+
+  var c = [], L = 0, T = 0;
+  function gen(lo, hi, depth) {
+    var pad = '    ';
+    if (lo > hi) { c.push(pad + 'goto Ldef'); return; }
+    var mid = (lo + hi) >> 1, v = sorted[mid], t = 't' + (T++);
+    c.push(pad + t + ' = x == ' + v); c.push(pad + 'if ' + t + ' goto ' + lab[v] + '            # case ' + v);
+    if (lo === hi) { c.push(pad + 'goto Ldef'); return; }
+    var right = 'B' + (L++), t2 = 't' + (T++);
+    c.push(pad + t2 + ' = x > ' + v); c.push(pad + 'if ' + t2 + ' goto ' + right);
+    if (c.length > 60) { c.push(pad + '...'); return; }
+    gen(lo, mid - 1, depth + 1);
+    c.push(right + ':'); gen(mid + 1, hi, depth + 1);
+  }
+  gen(0, sorted.length - 1, 0);
+  c.unshift('    # sorted case values, split at the middle each time');
+  $('tac2').textContent = c.slice(0, 64).join('\n') + (c.length > 64 ? '\n    ...' : '');
+}
+
+function tabs(id) {
+  var bs = document.querySelectorAll('#' + id + ' .tabbar button'), ps = document.querySelectorAll('#' + id + ' .panel');
+  bs.forEach(function (b) { b.addEventListener('click', function () {
+    bs.forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+    ps.forEach(function (p) { p.hidden = p.dataset.panel !== b.dataset.p; });
+  }); });
+}
+tabs('tactabs'); tabs('asmtabs');
+
+document.querySelectorAll('.calc .presets button').forEach(function (b) {
+  b.addEventListener('click', function () { $('vals').value = b.dataset.v; compute(); });
+});
+$('vals').addEventListener('input', compute);
+$('dist').addEventListener('change', compute);
+compute();
+
+document.querySelectorAll('.quiz').forEach(function (q) {
+  var ans = +q.dataset.answer, fb = q.querySelector('.fb');
+  q.querySelectorAll('.opt').forEach(function (o, i) {
+    o.addEventListener('click', function () {
+      q.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('right', 'wrong'); });
+      o.classList.add(i === ans ? 'right' : 'wrong');
+      fb.textContent = (i === ans ? 'Right. ' : 'Not quite. ') + fb.dataset.fb; fb.classList.add('shown');
+    });
+  });
+});
+})();
+</script>
+</body>
+</html>
