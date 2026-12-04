@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genesis, Denoised</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: reverent, quiet, exact — scripture with a scholar's margin notes
+   IDEA: a study Bible: the story in the column, the mathematics in the margin
+   PICTURE: grains of dust that settle, step by step, into a human form
+   COLOUR and TYPE: white page, deep ink, earth-clay for the dust, lapis for the math; Cormorant Garamond + Inter
+   LAYOUT: title and living picture first, then chapters as verse rows with a margin column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101216);--ink:light-dark(#1c1a17,#ece7df);--muted:light-dark(#6d665d,#a59d92);--clay:light-dark(#7a4f33,#d39b72);--lapis:light-dark(#274a8c,#8fb0f0);--rule:light-dark(#e6e0d8,#2a2d33);--soft:light-dark(#f6f4f1,#171a1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.6 "Cormorant Garamond",Georgia,serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,18px)}
+.note,.sans{font-family:Inter,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(32px,5vw,72px) clamp(24px,3vw,40px)}
+.hero h1{font-size:clamp(40px,5.4vw,64px);line-height:1.02;font-weight:500;margin:0 0 14px;text-wrap:balance}
+.hero .sub{font-size:22px;font-style:italic;color:var(--muted);margin:0 0 22px}
+.hero .lede{font-size:20px;margin:0 0 16px;max-width:34em}
+.fig{position:relative;aspect-ratio:1/1;max-height:560px;width:100%;background:var(--soft);border-radius:14px;overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.tlab{position:absolute;left:16px;top:12px;font:500 14px Inter,sans-serif;color:var(--muted)}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;font:15px Inter,sans-serif}
+.ctrl button{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--clay);background:var(--clay);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer}
+.ctrl button:focus-visible,.ctrl input:focus-visible{outline:3px solid var(--lapis);outline-offset:2px}
+.ctrl input{flex:1 1 180px;accent-color:var(--clay);min-height:44px}
+.cap{font:13px Inter,sans-serif;color:var(--muted);margin-top:6px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+</style>
+<header class="wrap hero">
+  <div>
+    <h1>Genesis, Denoised</h1>
+    <p class="sub">The story of creation, retold as a diffusion algorithm</p>
+    <p class="lede">The Designer plans a schedule, speaks a condition, and turns dust into a man one careful step at a time. The story runs in the main column; the mathematics it echoes sits in the margin.</p>
+    <p class="note" style="font-size:14px;color:var(--muted);margin:0">AIT-204 · Topic 7, Generative Models · a companion to Sessions S2 and S3</p>
+  </div>
+  <div>
+    <div class="fig"><canvas id="dust" aria-label="Grains of dust settling into a human figure as the step count goes from T to zero"></canvas><div class="tlab" id="tlab">t = T · pure dust</div></div>
+    <div class="ctrl"><button id="play" type="button">Form from the dust</button><input id="t" type="range" min="0" max="1000" value="1000" aria-label="Step t"></div>
+    <p class="cap">Illustration of x<sub>t</sub> = √ᾱ<sub>t</sub>·x<sub>0</sub> + √(1 − ᾱ<sub>t</sub>)·ε, played from t = T down to 0. Drag to move through the steps.</p>
+  </div>
+</header>
+
+<style>
+.book{padding-block:8px 40px}
+.ch{border-top:1px solid var(--rule);padding:clamp(28px,4vw,52px) 0 8px}
+.ch h2{font-size:clamp(30px,3.6vw,42px);font-weight:500;line-height:1.05;margin:0 0 4px}
+.ch .k{font:500 14px Inter,sans-serif;color:var(--clay);margin:0 0 22px}
+.v{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(18px,3vw,44px);padding:7px 0}
+.v p{margin:0;max-width:36em}
+.v sup{font:600 12px Inter,sans-serif;color:var(--clay);margin-right:6px;vertical-align:4px}
+.v .note{font-size:14px;line-height:1.5;color:var(--lapis);border-left:2px solid var(--rule);padding-left:14px;align-self:start}
+.v .note:empty{border:0}
+.q{font-style:italic}
+.drop::first-letter{font-size:3.4em;float:left;line-height:.8;padding:6px 8px 0 0;color:var(--clay);font-weight:600}
+@media(max-width:820px){.v{grid-template-columns:1fr;gap:4px;padding:9px 0}.v .note{margin-left:22px}}
+</style>
+<main class="wrap book" id="book"></main>
+
+<style>
+.foot{border-top:1px solid var(--rule);padding-block:clamp(28px,4vw,48px) 56px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.foot h3{font-size:28px;font-weight:500;margin:0 0 12px}
+.foot ul{margin:0;padding-left:20px}.foot li{margin:0 0 8px}
+.foot .sans{font-size:14px;color:var(--muted);line-height:1.6}
+@media(max-width:760px){.foot{grid-template-columns:1fr}}
+</style>
+<footer class="wrap foot">
+  <div>
+    <h3>Four mappings worth noticing</h3>
+    <ul>
+      <li><b>The void (Gen 1:2) is the pure-noise start x<sub>T</sub></b>, and “dust thou art” (Gen 3:19) is the forward process itself. Genesis already holds both directions.</li>
+      <li><b>“In our image” (Gen 1:26) is the conditioning label.</b> Each person being different is guidance set with restraint: no mode collapse.</li>
+      <li><b>The Designer needs no training.</b> He holds the ideal denoiser, the exact direction toward form that a trained network only approximates.</li>
+      <li><b>The breath of life (Gen 2:7) stays outside the algorithm.</b> The mathematics gives form; it does not claim to give life.</li>
+    </ul>
+  </div>
+  <div class="sans">
+    <p>Written as a metaphor. It sits alongside a design reading, a reading of creation through natural process, or a plain classroom analogy, without arguing for any of them.</p>
+    <p>Lines in italics are quoted from the King James Version (public domain). The rest is an original retelling.</p>
+    <p>For the mathematics: S2 covers the schedule and the one-line jump; S3 covers the reverse steps, guidance and seeds.</p>
+  </div>
+</footer>
+
+<script>
+{
+const book=[
+ {t:"Chapter 1 · The Design",k:"Before the first step: the schedule and the knowledge",v:[
+  ["In the beginning was the Plan, and the Plan was with God, and every step of it was known to Him before the first step was taken.","The whole procedure is specified before sampling begins."],
+  ["And the earth was without form, and void: variance without structure, noise without meaning. And darkness was upon the face of the deep, for no signal was in it.","x_T ~ N(0, I): pure noise, no signal."],
+  ["And God, the Designer, said: Let there be a schedule. And there was a schedule, a thousand steps from formlessness to form. He set each step in its order, and He saw that the schedule was good.","β₁, β₂, …, β_T with T = 1,000 (S2, TODO 1)."],
+  ["And He knew, at every step, how much of the signal would remain. He called that measure ᾱ, and He wrote it down from the first step to the last.","ᾱ_t = ∏(1 − β_s): the share of signal left at step t."],
+  ["Now the engineers of later days would gather a great dataset and train their networks for many epochs, so that they might guess which noise had been added. But the Designer did not need to train, for He knew every grain. Even the hairs of a head were numbered before Him.","A network learns ε_θ(x_t, t) by MSE (S2, TODO 3). The Designer needs no estimate."],
+  ["At every point in the void He knew the true direction toward form, the gradient of all that was meant to be. This was His knowledge, and it lacked nothing.","The exact score, ∇ log p(x_t): the ideal denoiser."]]},
+ {t:"Chapter 2 · The Forming of the Man",k:"The reverse process, from step T to step 0",v:[
+  ["And the Designer took dust from the ground. This was the beginning of the work: every grain random, every grain independent of every other.","Draw the starting point x_T from N(0, I)."],
+  ["And He spoke the condition by which the whole work would be guided: <span class=q>Let us make man in our image, after our likeness.</span> That image became the label, the request carried into every step.","Condition c = the image (Gen 1:26)."],
+  ["Then He began the reverse process. At each step He looked upon the dust and asked: What here is noise, and not the man? And He took that noise away, a little at a time.","x_{t−1} from x_t − (predicted noise): one reverse step (S3, TODO 2)."],
+  ["In the early steps, while the dust was heavy, He shaped the great things: that the man would stand upright, that he would have hands to work and a face turned toward the heavens.","High t: coarse structure is decided first."],
+  ["In the late steps, when the dust was light, He shaped the small things: the lines of each fingertip, the colour of each eye, the particular way a voice would rise and fall.","Low t: fine detail is settled last."],
+  ["And He set the guidance with wisdom. It was strong enough that the man would surely bear the image, yet gentle enough that no two men would be alike. Each would be free, and each would be his own.","Guidance weight w: on target, yet varied (S3, TODO 1)."],
+  ["And at the last step He added no new dust, for the final step is clean. <span class=q>And the Lord God formed man of the dust of the ground.</span>","At t = 0 no fresh noise is added."],
+  ["Yet the algorithm gave the man form, and form alone. So God <span class=q>breathed into his nostrils the breath of life; and man became a living soul.</span> That breath is in no schedule and no equation, and no engineer has written its line of code.","Outside the model."],
+  ["And the Designer kept the seed by which the man was drawn, for He calls each one by name, and none is lost to Him.","A recorded seed makes a sample reproducible (S3, Part B 4)."]]},
+ {t:"Chapter 3 · The Companion",k:"A second sample under the same condition",v:[
+  ["And the Designer said: <span class=q>It is not good that the man should be alone.</span>",""],
+  ["He did not copy the man, for a copy is not a companion; that is the error of memorization. Nor did He make all things into one, for that is the error of collapse.","Two failures a generator must avoid: memorization and mode collapse (S4)."],
+  ["From the man's own side He drew a new beginning and ran the steps again under the same image. So came one who was distinct and yet of the same kind: a help meet for him, the same image in a different sample.","Same condition c, new seed: a different sample."],
+  ["And God looked upon everything He had made. He weighed it by no Fréchet distance and no Inception Score, for there was no other distribution to compare it with. And behold, it was <span class=q>very good.</span>","FID and IS compare against real data (S4). Here there is none."],
+  ["And on the seventh day the sampler halted. Step zero was reached, and God rested from all the work which He had made.","t = 0: sampling ends."]]},
+ {t:"Coda · The Forward Process",k:"From form back to dust",v:[
+  ["And it was spoken to the man: <span class=q>for dust thou art, and unto dust shalt thou return.</span>","q(x_t | x_0): the forward process (S2)."],
+  ["This is the forward process. It needs no wisdom and no knowledge, only time: a little noise at every step, until the signal is gone.","Fixed, with no parameters to learn."],
+  ["The reverse process needs a Designer. Only one who knows every grain can turn dust into a man.","Reversal requires knowing the noise at every step."],
+  ["And what returns to the dust is not lost to the One who knows the dust. Each grain is counted, each seed recorded, and the schedule is written in His hand from the first step to the last.",""]]}
+];
+document.getElementById('book').innerHTML=book.map((c,ci)=>`<section class="ch"><h2>${c.t}</h2><p class="k">${c.k}</p>${c.v.map((v,i)=>`<div class="v"><p class="${ci===0&&i===0?'drop':''}"><sup>${i+1}</sup>${v[0]}</p><div class="note">${v[1]}</div></div>`).join('')}</section>`).join('');
+
+/* dust → figure */
+const cv=document.getElementById('dust'),ctx=cv.getContext('2d'),sl=document.getElementById('t'),lab=document.getElementById('tlab'),btn=document.getElementById('play');
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const gauss=()=>{let u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v)};
+const pts=[],seg=(a,b,c,d,n,w)=>{for(let i=0;i<n;i++){const s=rnd();pts.push([a+(c-a)*s+gauss()*w,b+(d-b)*s+gauss()*w])}};
+for(let i=0;i<260;i++){const a=rnd()*6.2832,r=0.16+gauss()*0.012;pts.push([Math.cos(a)*r,-0.92+Math.sin(a)*r])}
+seg(0,-0.74,0,-0.66,40,0.012);
+seg(0,-0.66,0,0.12,330,0.05);
+seg(0,-0.6,-0.5,-0.18,150,0.022);seg(0,-0.6,0.5,-0.18,150,0.022);
+seg(-0.5,-0.18,-0.62,0.12,60,0.018);seg(0.5,-0.18,0.62,0.12,60,0.018);
+seg(-0.04,0.12,-0.26,0.95,190,0.026);seg(0.04,0.12,0.26,0.95,190,0.026);
+const eps=pts.map(()=>[gauss(),gauss()]);
+const T=1000,abar=t=>{const f=x=>Math.cos((x/T+0.008)/1.008*Math.PI/2)**2;return Math.max(f(t)/f(0),0)};
+const cols=['#7a4f33','#9a6a45','#5e3b25','#b08158'];
+let W=0,H=0,dpr=1;
+function size(){dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw(+sl.value)}
+function draw(t){
+ const a=abar(t),sa=Math.sqrt(a),sn=Math.sqrt(1-a),S=Math.min(W,H)*0.42,cx=W/2,cy=H/2+S*0.02;
+ ctx.clearRect(0,0,W,H);
+ if(t===0){const g=ctx.createRadialGradient(cx,cy-S*0.3,S*0.05,cx,cy,S*1.2);g.addColorStop(0,'rgba(143,176,240,0.22)');g.addColorStop(1,'rgba(143,176,240,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+ for(let i=0;i<pts.length;i++){const x=sa*pts[i][0]+sn*eps[i][0]*0.75,y=sa*pts[i][1]+sn*eps[i][1]*0.75;ctx.fillStyle=cols[i%4];ctx.globalAlpha=0.8;ctx.fillRect(cx+x*S-1.2,cy+y*S-1.2,2.4,2.4)}
+ ctx.globalAlpha=1;
+ lab.textContent=t===1000?'t = T · pure dust':t===0?'t = 0 · formed':`t = ${t} · signal left ${Math.round(a*100)}%`;
+}
+let raf=null;
+btn.addEventListener('click',()=>{
+ if(raf){cancelAnimationFrame(raf);raf=null}
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(reduce){sl.value=0;draw(0);return}
+ let t=1000,last=performance.now();
+ const step=now=>{t=Math.max(0,t-(now-last)*0.17);last=now;sl.value=Math.round(t);draw(Math.round(t));if(t>0)raf=requestAnimationFrame(step);else raf=null};
+ raf=requestAnimationFrame(step);
+});
+sl.addEventListener('input',()=>{if(raf){cancelAnimationFrame(raf);raf=null}draw(+sl.value)});
+const ro=new ResizeObserver(size);ro.observe(cv);
+}
+</script>
+</body>
+</html>
