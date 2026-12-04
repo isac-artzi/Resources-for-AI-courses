@@ -391,7 +391,7 @@ L2: y = 30
 L3: y = 99
 Lend:</code></pre>
 </div>
-<p>Our compiler always produces a <b>linear chain</b>: it copies the switch value into a hidden variable (<code>__sw0</code>) so it is evaluated once, tests each case in order, and lays the bodies out afterwards in source order. Optimizing compilers choose among three strategies. The <a href="if-vs-switch.html">if vs switch</a> page has a calculator for that choice. This table shows what each strategy looks like on both machines.</p>
+<p>Our compiler always produces a <b>linear chain</b>: it copies the switch value into a hidden variable (<code>__sw0</code>) so it is evaluated once, tests each case in order, and lays the bodies out afterward in source order. Optimizing compilers choose among three strategies. The <a href="if-vs-switch.html">if vs switch</a> page has a calculator for that choice. This table shows what each strategy looks like on both machines.</p>
 <div class="tablewrap"><table class="cmp">
 <thead><tr><th>Aspect</th><th>MIPS32</th><th>ARM A32</th><th>AArch64</th></tr></thead>
 <tbody>

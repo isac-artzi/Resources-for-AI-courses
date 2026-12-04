@@ -11,24 +11,127 @@
   <div class="wrap">
     <p class="eyebrow">Topic 5 · Class activity 4 · Week 13 · Friday</p>
     <h1>switch: Chain, Table, or Binary Search</h1>
-    <p class="lede">Lower it by hand with fall-through, then cost all three strategies against four different case distributions.</p>
+    <p class="lede">Learn the dispatch-then-bodies shape, lower and trace a switch with fall-through, design its jump table, cost all three strategies, then implement the chain and its two semantic checks.</p>
     <nav class="crumbs"><a href="../index.html">All topics</a> &nbsp;›&nbsp; <a href="index.html">Topic 5</a> &nbsp;›&nbsp; Activity 4</nav>
   </div>
 </header>
 <main class="wrap">
-<div class="meta"><span><b>Format</b> pairs</span><span><b>Time</b> 50 min</span></div>
+<div class="meta"><span><b>Format</b> pairs</span><span><b>Time</b> 50 min in class (Parts A–D); Parts E–F before Project 5</span><span><b>You need</b> your Topic 5 compiler and paper</span></div>
 <h2>The point</h2>
-<p><code>switch</code> is the first construct where the obvious implementation and the fast one genuinely differ, and where the right answer depends on the input.</p>
-<h2>Do this</h2>
-<ol class="steps"><li><b>Lower this by hand</b> using dispatch-then-bodies. Get the fall-through right — case 2 has no break.<pre><code class="lang-">switch (x) {
+<p><code>switch</code> is the first construct where the obvious implementation and the fast one genuinely differ, and where the right answer depends on the input. An <code>if</code> has one sensible lowering. A <code>switch</code> has three: a <b>linear chain</b> of tests, a <b>jump table</b>, or a <b>binary search</b>, and choosing among them is a cost decision a compiler makes from the case values alone.</p>
+<p>By the end of this activity you will have lowered a switch by hand, traced it, designed the table version, costed all three strategies, and implemented the chain in your own compiler with the two semantic checks a switch needs.</p>
+<div class="key"><b>What a switch promises, and why it matters</b><ul><li><b>The controlling expression is evaluated once.</b> So the compiler copies it into a hidden variable (<code>__swN</code> in our compiler) and compares against that copy. Evaluating it again in every test would repeat any side effect, such as a function call.</li><li><b>Every case label is a constant, and no two are equal.</b> That is what makes a jump table or a binary search legal: the compiler knows all the values at compile time and knows they cannot collide.</li><li><b>Control jumps to the matching label and keeps going.</b> Execution runs from there through the following bodies until a <code>break</code> or the end of the switch. That is <b>fall-through</b>, and it is a property of the <i>layout</i>, not of any instruction.</li></ul>
+</div>
+<h2>Background: the shape that makes fall-through free</h2>
+<p>Our compiler lowers every switch into two sections. The <b>dispatch</b> section holds all the tests and decides where to jump. The <b>body</b> section holds the case bodies, one after another, <i>in source order</i>. Because the bodies are adjacent, a body with no <code>break</code> simply runs into the next one, so fall-through costs nothing. A <code>break</code> becomes a <code>GOTO</code> to the label after the last body.</p>
+<pre><code class="lang-">    __swN = &lt;controlling expression&gt;     <span class="cm"> evaluated once </span>
+    t = __swN == c1
+    IF_FALSE t GOTO Ltest2               <span class="cm"> not this case: try the next test </span>
+    GOTO Lbody1                          <span class="cm"> match: jump into the body section </span>
+Ltest2:
+    t = __swN == c2
+    IF_FALSE t GOTO Ldone
+    GOTO Lbody2
+Ldone:
+    GOTO Ldefault                        <span class="cm"> no match: default, or Lend if there is none </span>
+Lbody1:  &lt;body of case c1&gt;               <span class="cm"> no jump here unless the body has a break </span>
+Lbody2:  &lt;body of case c2&gt;
+Ldefault: &lt;body of default&gt;
+Lend:</code></pre>
+<p>Three details trip people up:</p>
+<ul><li><b><code>default</code> is tested last but laid out where it was written.</b> Its <i>dispatch</i> goes at the end of the tests, because it is what remains when nothing matched. Its <i>body</i> stays at its source position, because a case written above it can fall into it, and it can fall into a case written below it.</li><li><b><code>break</code> needs to know which <code>Lend</code>.</b> A switch can sit inside a loop, and a loop inside a switch. Your <code>tac.c</code> already has a break-label stack: push <code>Lend</code> before generating the bodies and pop it after. A <code>break</code> then jumps to the top of the stack, which is always the innermost switch or loop.</li><li><b>An empty body is legal.</b> <code>case 4: case 5: print(45);</code> gives <code>case 4</code> a label and no statements, so it falls straight into <code>case 5</code>. Grouped cases need no special code.</li></ul>
+<p>You can see the tree your parser should build for any switch in the <a href="ast-explorer.html">AST Explorer</a>, and what each strategy looks like in MIPS and ARM in the <a href="mips-vs-arm-reference.html#switch">MIPS vs ARM reference</a>.</p>
+<h2>Part A — Lower it by hand (15 min)</h2>
+<p>Use this switch for Parts A, B and C. Note that <b>case 2 has no break</b>.</p>
+<pre><code class="lang-">switch (x) {
     case 1: print(10); break;
     case 2: print(20);
     case 3: print(30); break;
     default: print(0);
 }</code></pre>
-</li><li><b>Hand-execute for x = 1, 2, 3, 9.</b> For x = 2, what prints? Two numbers. Be sure you can say why before implementing anything.</li><li><b>Design the jump-table version</b> on paper for the same switch. What goes in the table? What happens for a value outside the range? What happens if the cases were 1 and 5 with nothing between?</li><li><b>Cost all three strategies</b> against these four distributions, and say which you would choose for each:<ul><li>3 cases with values 1, 2, 3</li><li>3 cases with values 1, 1000, 50000</li><li>200 cases with values 1..200</li><li>200 cases scattered over 0..2,000,000</li></ul>
-</li><li><b>Implement the linear chain</b> and verify against your hand execution.</li><li><b>Add two semantic checks:</b> at most one <code>default</code>, and no duplicate case values. Test both, and write one sentence saying why neither could be a grammar rule.</li></ol>
-<div class="deliverable"><h3>Deliverable</h3><p>Your hand lowering; the four-value execution table with x = 2 explained; your jump-table design; the four costing decisions with reasons; a working implementation; and both semantic checks with their tests.</p>
+<ol class="steps"><li><b>Write the dispatch section.</b> Start with <code>__sw = x</code>. Then write one test group per non-default case, in source order: a comparison, an <code>IF_FALSE</code> to the next test, and a <code>GOTO</code> to that case's body. End with the jump taken when nothing matched.</li><li><b>Write the body section.</b> Give every clause, <code>default</code> included, its own body label in source order. Translate each <code>print</code>, and turn each <code>break</code> into <code>GOTO Lend</code>.</li><li><b>Check your work against this list</b> before you open the answer:<ul><li>exactly one evaluation of <code>x</code></li><li>three comparisons, one for each of 1, 2 and 3, and none for <code>default</code></li><li>exactly two <code>GOTO Lend</code>s, one for each <code>break</code></li><li>nothing between the end of case 2's body and the label of case 3's body</li><li>the default body last, because that is where it was written</li></ul>
+</li></ol>
+<details class="reveal"><summary>Check your lowering</summary><pre><code class="lang-">    __sw = x
+    t = __sw == 1
+    IF_FALSE t GOTO T2
+    GOTO B1
+T2: t = __sw == 2
+    IF_FALSE t GOTO T3
+    GOTO B2
+T3: t = __sw == 3
+    IF_FALSE t GOTO DONE
+    GOTO B3
+DONE:
+    GOTO BDEF
+B1: PRINT 10
+    GOTO END            <span class="cm"> break </span>
+B2: PRINT 20            <span class="cm"> no break: control runs on into B3 </span>
+B3: PRINT 30
+    GOTO END            <span class="cm"> break </span>
+BDEF:
+    PRINT 0
+END:</code></pre>
+<p>Your label names will differ; the shape should not. Compare it with what your compiler prints in <code>tests/*.tac</code> once Part E works.</p>
+</details>
+<h2>Part B — Hand-execute it (10 min)</h2>
+<p>Trace your lowering, not the source. For each input, list the labels you pass through, count the comparisons executed, and write the output.</p>
+<div class="tablewrap"><table><thead><tr><th>x</th><th>Labels visited</th><th>Comparisons</th><th>Output</th></tr></thead><tbody><tr><td>1</td><td></td><td></td><td></td></tr><tr><td>2</td><td></td><td></td><td></td></tr><tr><td>3</td><td></td><td></td><td></td></tr><tr><td>9</td><td></td><td></td><td></td></tr><tr><td>-1</td><td></td><td></td><td></td></tr></tbody></table></div>
+<ol class="steps"><li><b>Fill in the table.</b> For <code>x = 2</code> the output is two numbers. Write one sentence explaining why, in terms of the layout rather than the source.</li><li><b>Why do 9 and -1 cost the same as 3?</b> What does that tell you about where a linear chain puts the default case, and about which case should be listed first when one value is far more common?</li><li><b>Now move <code>default</code> to the top</b> and trace <code>x = 9</code>, <code>x = 1</code> and <code>x = 2</code>:<pre><code class="lang-">switch (x) {
+    default: print(0);
+    case 1: print(10); break;
+    case 2: print(20);
+}</code></pre>
+Which tests does the dispatch section contain now? Where does the default body go? Why would generating the bodies in a different order from the source change the program's output?</li></ol>
+<details class="reveal"><summary>Check your trace</summary><div class="tablewrap"><table><thead><tr><th>x</th><th>Labels visited</th><th>Comparisons</th><th>Output</th></tr></thead><tbody><tr><td>1</td><td>B1 → END</td><td>1</td><td>10</td></tr><tr><td>2</td><td>T2 → B2 → B3 → END</td><td>2</td><td>20, 30</td></tr><tr><td>3</td><td>T2 → T3 → B3 → END</td><td>3</td><td>30</td></tr><tr><td>9</td><td>T2 → T3 → DONE → BDEF → END</td><td>3</td><td>0</td></tr><tr><td>-1</td><td>same as 9</td><td>3</td><td>0</td></tr></tbody></table></div>
+<p><code>x = 2</code> prints 20 and then 30 because B2 has no jump at its end, so execution continues into B3, the next thing in memory.</p>
+<p>With <code>default</code> first, the dispatch still tests only 1 and 2, then jumps to the default body. That body is laid out first, so <code>x = 9</code> prints 0 and then <b>falls into case 1</b> and prints 10. <code>x = 1</code> prints 10. <code>x = 2</code> prints 20 and reaches the end. If a compiler moved the default body to the end of the body section, <code>x = 9</code> would print only 0. That is a different program.</p>
+</details>
+<div class="quiz"><p class="q">For the switch in Part A, what does <code>x = 2</code> print?</p><button class="opt" data-correct="0" data-feedback="That would be true if case 2 ended with a break. It does not.">20</button><button class="opt" data-correct="1" data-feedback="Right. B2 has no GOTO END, so control runs straight into B3, prints 30, and leaves at B3&#x27;s break.">20 then 30</button><button class="opt" data-correct="0" data-feedback="Case 3 ends with a break, so control never reaches the default body.">20, 30, then 0</button><button class="opt" data-correct="0" data-feedback="The test for 2 succeeds first, so B2 runs before B3.">30</button><p class="fb"></p></div>
+<h2>Part C — Design the jump-table version (10 min)</h2>
+<p>A jump table replaces the chain of tests with one array lookup. Its entries are body labels, and the switch value, minus the smallest case value, is the index.</p>
+<ol class="steps"><li><b>Size the table.</b> For cases 1, 2, 3: what are the smallest value, the largest value, and the number of entries? Write out every entry.</li><li><b>Handle out-of-range values.</b> Write the dispatch as pseudo-TAC: compute the index, reject indexes outside the table, then jump through the table. Make one comparison reject <i>both</i> <code>x &lt; 1</code> and <code>x &gt; 3</code>. Hint: think about what a negative number looks like when read as unsigned.</li><li><b>Handle holes.</b> Redesign for a switch whose cases are 1 and 5 only. What goes in the entries for 2, 3 and 4? What changes if that switch has no <code>default</code>?</li><li><b>Name what our TAC is missing.</b> Our TAC has <code>GOTO L</code> to a fixed label, and signed comparisons only. List the new TAC instructions a jump table would need. Then use the <a href="mips-vs-arm-reference.html#switch">MIPS vs ARM reference</a> to write the MIPS your code generator would emit for each one.</li><li><b>Check the body section.</b> Does it change at all when the dispatch becomes a table? Why does fall-through still work?</li></ol>
+<details class="reveal"><summary>Check your design</summary><pre><code class="lang-">    __sw = x
+    i = __sw - 1                    <span class="cm"> smallest case value is 1 </span>
+    IF_UGT i 2 GOTO BDEF            <span class="cm"> unsigned: -1 - 1 wraps to a huge number </span>
+    GOTO_TABLE JT[i]                <span class="cm"> indirect jump through the table </span>
+JT: B1, B2, B3                      <span class="cm"> one entry per value in 1..3 </span></code></pre>
+<p>For cases 1 and 5 the table has 5 entries: <code>B1, BDEF, BDEF, BDEF, B5</code>. Holes point at the default body, or at <code>END</code> when there is no default.</p>
+<p>The new TAC needs an <b>unsigned</b> comparison (MIPS <code>sltu</code> / <code>sltiu</code>), an <b>indirect jump</b> through a computed address (MIPS <code>sll</code>, <code>la</code>, <code>addu</code>, <code>lw</code>, <code>jr</code>), and a way to emit a <b>table of labels</b> (<code>.word B1, B2, B3</code>).</p>
+<p>The body section does not change. Only the dispatch section does, which is why separating the two was the right design.</p>
+</details>
+<h2>Part D — Cost all three strategies (10 min)</h2>
+<p>Use these estimates, where <i>n</i> is the number of cases and the range is <code>max − min + 1</code>:</p>
+<div class="tablewrap"><table><thead><tr><th>Strategy</th><th>Comparisons to dispatch</th><th>Extra memory</th></tr></thead><tbody><tr><td>Linear chain</td><td>about (<i>n</i> + 1) / 2 on average if every case is equally likely; <i>n</i> in the worst case and for default</td><td>none</td></tr><tr><td>Jump table</td><td>1 bounds check, then one load and one indirect jump</td><td>one word per value in the range, holes included</td></tr><tr><td>Binary search</td><td>about log<sub>2</sub> <i>n</i></td><td>none</td></tr></tbody></table></div>
+<p>Fill in this table and choose a strategy for each row. Density is <i>n</i> ÷ range.</p>
+<div class="tablewrap"><table><thead><tr><th>Case values</th><th>n</th><th>Range</th><th>Density</th><th>Linear avg / worst</th><th>Table entries</th><th>Binary compares</th><th>Your choice and why</th></tr></thead><tbody><tr><td>1, 2, 3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>1, 1000, 50000</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>1 … 200</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>200 values scattered over 0 … 2,000,000</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table></div>
+<p>Then check your choices in the <a href="if-vs-switch.html">calculator</a>. It uses the same rule of thumb GCC and Clang follow: a jump table only when there are at least about 4 cases <i>and</i> they fill at least about 40% of their range.</p>
+<details class="reveal"><summary>Check your costing</summary><div class="tablewrap"><table><thead><tr><th>Case values</th><th>n</th><th>Range</th><th>Density</th><th>Linear avg / worst</th><th>Table entries</th><th>Binary</th><th>Choice</th></tr></thead><tbody><tr><td>1, 2, 3</td><td>3</td><td>3</td><td>100%</td><td>2 / 3</td><td>3</td><td>2</td><td><b>Linear.</b> Dense, but too few cases: the bounds check and indirect jump cost about as much as the chain.</td></tr><tr><td>1, 1000, 50000</td><td>3</td><td>50,000</td><td>0.006%</td><td>2 / 3</td><td>50,000</td><td>2</td><td><b>Linear.</b> A 50,000-entry table for 3 cases is absurd.</td></tr><tr><td>1 … 200</td><td>200</td><td>200</td><td>100%</td><td>100.5 / 200</td><td>200</td><td>8</td><td><b>Jump table.</b> Constant time, and every entry is used.</td></tr><tr><td>200 scattered</td><td>200</td><td>2,000,001</td><td>0.01%</td><td>100.5 / 200</td><td>2,000,001</td><td>8</td><td><b>Binary search.</b> A table would take about 8 MB; a chain averages 100 compares; binary search needs about 8.</td></tr></tbody></table></div>
+</details>
+<h2>Part E — Implement the linear chain (after class)</h2>
+<p>Work through the <code>TODO (Topic 5)</code> markers in this order. Each step should compile before you start the next.</p>
+<ol class="steps"><li><b><code>scanner.l</code>:</b> return <code>SWITCH</code>, <code>CASE</code> and <code>DEFAULT</code> for the three keywords, and return <code>':'</code> so you can write <code>case 3:</code>. Keywords must come before the identifier rule, or <code>switch</code> will be scanned as a variable name.</li><li><b><code>ast.h</code> / <code>ast.c</code>:</b> add <code>NODE_SWITCH</code> (the controlling expression and the head of a clause list) and <code>NODE_CASE</code> (the constant, an <code>isDefault</code> flag, the body, which may be <code>NULL</code>, and a <code>next</code> pointer). Write <code>createSwitch</code> and <code>createCase</code>, and teach the AST printer to walk the clause list.</li><li><b><code>parser.y</code>:</b> declare the tokens and add the rules given in the comment (<code>switch_stmt</code>, <code>case_list</code>, <code>case_clause</code>, <code>opt_stmt_list</code>). Build the clause list by <b>appending to the tail</b>. Prepending is shorter to write, but it reverses the clauses, and fall-through then goes the wrong way. Run <code>bison -v</code> and confirm you added no new conflicts.</li><li><b><code>semantic.c</code>:</b> visit the controlling expression and every clause body. Wrap the bodies in <code>breakDepth++</code> / <code>breakDepth--</code> so that <code>break</code> inside a switch is no longer reported as an error. (Part F adds the two checks.)</li><li><b><code>tac.c</code>, <code>NODE_SWITCH</code>:</b> follow the shape from the Background section:<ol><li>declare <code>__swN</code> and assign the controlling expression to it once;</li><li>walk the clause list once to give every clause a body label and to find the default;</li><li>emit one test group per <b>non-default</b> case, then <code>GOTO</code> the default body, or <code>Lend</code> if there is no default;</li><li><code>pushBreakLabel(Lend)</code>, emit every clause's label and body in <b>source order</b> with no jumps between them, then <code>popBreakLabel()</code>;</li><li>emit <code>Lend:</code>.</li></ol>
+</li><li><b>Test.</b> Run <code>make &amp;&amp; make test</code>, which compiles every program in <code>tests/</code> and runs it under SPIM. The first line of each test file gives the expected output. <code>t5_04_switch.cm</code> should print <code>20 0 45 30 99</code> and <code>t5_05_nested_switch.cm</code> should print <code>200 7</code>. The second test proves that a <code>break</code> inside a switch inside a loop leaves the switch, not the loop.</li><li><b>Add your own test</b> as <code>tests/a4_fallthrough.cm</code>, and compare its <code>.tac</code> with your Part A answer:<pre><code class="lang-">/* Expected output: 10  20  30  30  0 */
+int f(int x) {
+    switch (x) {
+        case 1: print(10); break;
+        case 2: print(20);
+        case 3: print(30); break;
+        default: print(0);
+    }
+    return 0;
+}
+int main() { f(1); f(2); f(3); f(9); return 0; }</code></pre>
+</li></ol>
+<div class="warn"><b>The five bugs we see most often</b><ul><li><b>Clauses in reverse order.</b> The list was built by prepending. <code>x = 2</code> prints 20 and then whatever case was written <i>above</i> it.</li><li><b>A <code>GOTO Lend</code> after every body.</b> All the tests pass, except that fall-through silently stops working.</li><li><b>No <code>pushBreakLabel</code>.</b> A <code>break</code> inside a switch inside a loop exits the loop. <code>t5_05</code> prints 4 instead of 7.</li><li><b>The controlling expression evaluated in every test.</b> The output is right for <code>switch (x)</code> and wrong for <code>switch (f())</code>.</li><li><b>The default tested in source order.</b> A default written first catches everything, and no later case ever matches.</li></ul>
+</div>
+<h2>Part F — Two semantic checks (after class)</h2>
+<ol class="steps"><li><b>At most one <code>default</code>.</b> While you walk the clause list in <code>semantic.c</code>, count the default clauses. Report the second one with its line number, in the same boxed format the analyzer uses for its other errors.</li><li><b>No duplicate case values.</b> For each case, compare its constant with every earlier case in the same switch. A nested loop is fine, because switches are short. Report both line numbers: <i>duplicate case value 3 (first used on line 12)</i>.</li><li><b>Test both</b> with two small programs that should fail, <code>tests/a4_two_defaults.cm</code> and <code>tests/a4_dup_case.cm</code>. Confirm the compiler stops with your error and emits no assembly. A nested switch may reuse its outer switch's values, so make sure that does <i>not</i> trigger the error.</li><li><b>Explain, in one sentence for each rule, why it is a semantic check and not a grammar rule.</b></li></ol>
+<details class="reveal"><summary>A hint for the last step</summary><p>For duplicates, ask what the parser would have to <i>remember</i> to reject <code>case 3: … case 3:</code>. The number of distinct values is unbounded, and a context-free grammar cannot compare one token's value with another's. For a single default, a grammar <i>can</i> express it. Ask what it would do to the rules for <code>case_list</code>, and what error message the student who wrote two defaults would get from bison.</p>
+</details>
+<h2>Stretch — Emit a jump table</h2>
+<p>Behind a command-line flag, lower a switch to a jump table when it has at least 4 cases that fill at least 40% of their range, and keep the chain otherwise. Add the TAC instructions you named in Part C, emit the MIPS for them, and confirm <code>make test</code> still passes. Then compile a 32-case dense switch both ways and compare the instruction counts the compiler reports.</p>
+<div class="deliverable"><h3>Deliverable</h3><p>One write-up per pair, containing:</p>
+<ul><li>your Part A lowering;</li><li>the Part B table, the sentence explaining <code>x = 2</code>, and your trace of the default-first version;</li><li>your Part C table design, including the 1-and-5 version and the list of new TAC instructions with their MIPS;</li><li>the completed Part D table with a reason for each choice;</li><li>a working implementation that passes <code>make test</code>, including <code>a4_fallthrough.cm</code>;</li><li>both semantic checks, their two failing tests, and your two one-sentence answers.</li></ul>
 </div>
 
 <footer class="pagefoot">
