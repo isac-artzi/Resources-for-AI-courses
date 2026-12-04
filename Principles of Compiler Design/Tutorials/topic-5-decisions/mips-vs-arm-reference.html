@@ -7,10 +7,10 @@
 <link rel="stylesheet" href="../assets/compiler-design.css">
 <style>
 .note p b, .warn p b, .key p b, .key li b { display: inline; font: inherit; font-weight: 700; text-transform: none; letter-spacing: 0; color: inherit; margin: 0; }
-.cmp td:first-child { font-weight: 600; white-space: nowrap; }
-.cmp th, .cmp td { min-width: 8rem; }
+.cmp td:first-child { font-weight: 600; width: 10rem; min-width: 7rem; }
+.cmp th, .cmp td { min-width: 6.5rem; }
+.cmp td pre code { white-space: pre; }
 .cmp td pre { margin: 0; padding: .45rem .6rem; font-size: .8rem; line-height: 1.45; }
-.cmp td code { white-space: pre; }
 .cmp tr.grp td { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); font: 700 .8rem var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--accent); }
 .cmp td.num { font-family: var(--mono); text-align: center; }
 .tag { display: inline-block; font: 600 .68rem var(--mono); letter-spacing: .04em; padding: .05rem .4rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); margin-left: .3rem; vertical-align: middle; }
@@ -488,7 +488,10 @@ Jtab: .word L0, L1, L2
     ldrsw x4, [x3, w2, uxtw #2]
     add   x3, x3, x4
     br    x3
-Jtab: .word L0-Jtab, L1-Jtab, L2-Jtab</code></pre></td></tr>
+Jtab:
+    .word L0-Jtab
+    .word L1-Jtab
+    .word L2-Jtab</code></pre></td></tr>
 <tr><td>Instructions to dispatch</td><td class="num">9 (<code>la</code> is 2)</td><td class="num">3</td><td class="num">7</td></tr>
 <tr><td>One test for both bounds</td><td colspan="3">After subtracting the smallest case value, a single <b>unsigned</b> comparison rejects both "too small" and "too large", because a negative index wraps to a huge unsigned number: <code>sltiu</code> on MIPS, condition <code>ls</code>/<code>hi</code> (lower-or-same / higher) on ARM.</td></tr>
 <tr><td>The A32 trick</td><td colspan="3"><code>ldrls pc, [pc, r2, lsl #2]</code> is the whole jump. It is predicated (<code>ls</code>), it loads straight into the program counter, and because <code>pc</code> reads as the current instruction + 8, the table starts exactly two instructions later, right after the <code>b L3</code> to the default. AArch64 cannot write <code>pc</code> or predicate a load, so it branches out of range first and ends with an indirect <code>br</code>. Its table holds 32-bit offsets instead of addresses, which keeps the code position-independent.</td></tr>
