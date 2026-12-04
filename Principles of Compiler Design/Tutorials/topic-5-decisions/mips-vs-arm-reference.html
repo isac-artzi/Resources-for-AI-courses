@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIPS vs ARM: A Side-by-Side Reference · Principles of Compiler Design</title>
+<link rel="stylesheet" href="../assets/compiler-design.css">
+<style>
+.note p b, .warn p b, .key p b, .key li b { display: inline; font: inherit; font-weight: 700; text-transform: none; letter-spacing: 0; color: inherit; margin: 0; }
+.cmp td:first-child { font-weight: 600; white-space: nowrap; }
+.cmp th, .cmp td { min-width: 8rem; }
+.cmp td pre { margin: 0; padding: .45rem .6rem; font-size: .8rem; line-height: 1.45; }
+.cmp td code { white-space: pre; }
+.cmp tr.grp td { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); font: 700 .8rem var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--accent); }
+.cmp td.num { font-family: var(--mono); text-align: center; }
+.tag { display: inline-block; font: 600 .68rem var(--mono); letter-spacing: .04em; padding: .05rem .4rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); margin-left: .3rem; vertical-align: middle; }
+.toc { columns: 2; font-size: .92rem; }
+@media (max-width: 700px) { .toc { columns: 1; } }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <p class="eyebrow">Topic 5 · Companion page · Reference</p>
+    <h1>MIPS vs ARM: A Side-by-Side Reference</h1>
+    <p class="lede">Registers, instructions and calling conventions on both machines, then a detailed look at how <code>if</code>, <code>if-else</code>, short-circuit conditions and <code>switch</code> are lowered on each, starting from the TAC our compiler emits.</p>
+    <nav class="crumbs"><a href="../index.html">All topics</a> &nbsp;›&nbsp; <a href="index.html">Topic 5</a> &nbsp;›&nbsp; MIPS vs ARM reference</nav>
+  </div>
+</header>
+<main class="wrap">
+
+<div class="key"><b>How to read this page</b>
+<p><b>MIPS</b> means MIPS32 as MARS and SPIM run it, which is what our compiler targets. <b>ARM</b> means 32-bit ARM (the A32 instruction set, ARMv7), the version the lecture notes and Activity 6 use. A third column, <b>AArch64</b>, shows 64-bit ARM, which is what runs on Apple Silicon Macs and most phones. It differs from A32 in ways that matter to a code generator.</p>
+<p>The examples keep variables in registers so the instruction patterns are easy to see. Our compiler also stores each value to the stack around branches, and those loads and stores are left out here.</p></div>
+
+<ol class="toc">
+  <li><a href="#arch">The two architectures at a glance</a></li>
+  <li><a href="#regs">Registers and calling convention</a></li>
+  <li><a href="#insn">Instruction mapping</a></li>
+  <li><a href="#tac">From our TAC to each target</a></li>
+  <li><a href="#if">if and if-else, in detail</a></li>
+  <li><a href="#logic">Short-circuit conditions</a></li>
+  <li><a href="#switch">switch, in detail</a></li>
+  <li><a href="#take">What a retargeted back end must change</a></li>
+</ol>
+
+<h2 id="arch"><span class="secnum">1</span>The two architectures at a glance</h2>
+<div class="tablewrap"><table class="cmp">
+<thead><tr><th>Property</th><th>MIPS32</th><th>ARM (A32)</th><th>AArch64</th></tr></thead>
+<tbody>
+<tr><td>Design style</td><td>RISC, load/store</td><td>RISC, load/store</td><td>RISC, load/store</td></tr>
+<tr><td>Instruction width</td><td>fixed 32 bits</td><td>fixed 32 bits (Thumb-2 mixes 16 and 32)</td><td>fixed 32 bits</td></tr>
+<tr><td>General registers</td><td>32 × 32-bit (<code>$0</code>–<code>$31</code>)</td><td>16 × 32-bit (<code>r0</code>–<code>r15</code>), and <code>sp</code>, <code>lr</code> and <code>pc</code> are three of them</td><td>31 × 64-bit (<code>x0</code>–<code>x30</code>), each usable as 32-bit <code>w0</code>–<code>w30</code></td></tr>
+<tr><td>Zero register</td><td><code>$zero</code>, always 0</td><td>none (use <code>#0</code>)</td><td><code>xzr</code>/<code>wzr</code></td></tr>
+<tr><td>Program counter</td><td>not a register you can name</td><td><code>r15</code>, readable and writable (reads as current instruction + 8)</td><td>not a general register</td></tr>
+<tr><td>How a comparison is kept</td><td>as a <b>value</b> (0 or 1) in a register: <code>slt</code>, <code>sgt</code>, <code>seq</code></td><td>as <b>flags</b> N Z C V in the CPSR, set by <code>cmp</code></td><td>as <b>flags</b> NZCV, set by <code>cmp</code></td></tr>
+<tr><td>Conditional branch</td><td>compares two registers directly: <code>beq</code>, <code>bne</code>, <code>blez</code>, <code>bgtz</code> …</td><td>reads flags: <code>beq</code>, <code>bgt</code>, <code>ble</code> …</td><td>reads flags: <code>b.eq</code>, <code>b.gt</code> …; also <code>cbz</code>/<code>cbnz</code> and <code>tbz</code></td></tr>
+<tr><td>Predication</td><td>none</td><td>almost every instruction can carry a condition (<code>movgt</code>, <code>addeq</code>, <code>ldrls</code> …)</td><td>removed; only <code>csel</code>, <code>cset</code>, <code>csinc</code>, <code>ccmp</code> and similar</td></tr>
+<tr><td>Branch delay slot</td><td>yes on real hardware; MARS and SPIM turn it off by default</td><td>none</td><td>none</td></tr>
+<tr><td>Arithmetic immediates</td><td>16-bit signed (<code>addi</code>, <code>slti</code>)</td><td>8-bit value rotated by an even amount</td><td>12-bit, optionally shifted left 12</td></tr>
+<tr><td>Large constants</td><td><code>lui</code> + <code>ori</code> (pseudo <code>li</code>)</td><td><code>movw</code> + <code>movt</code>, or <code>ldr r0, =const</code></td><td><code>movz</code> + <code>movk</code></td></tr>
+<tr><td>Addressing modes</td><td>base + 16-bit offset only</td><td>base + offset, base + shifted register, pre- and post-index</td><td>base + offset, base + extended/shifted register, pre- and post-index</td></tr>
+<tr><td>Multiply / divide</td><td><code>mul</code>; <code>div</code> leaves quotient in <code>LO</code> and remainder in <code>HI</code></td><td><code>mul</code>; <code>sdiv</code> only on cores that have it, no remainder instruction</td><td><code>mul</code>, <code>sdiv</code>; remainder with <code>msub</code></td></tr>
+<tr><td>Where you meet it</td><td>textbooks, simulators, routers, embedded</td><td>older phones, microcontrollers (as Thumb), Raspberry Pi in 32-bit mode</td><td>Apple Silicon, phones, AWS Graviton, Raspberry Pi 4/5</td></tr>
+</tbody></table></div>
+
+<h2 id="regs"><span class="secnum">2</span>Registers and calling convention</h2>
+<p>Each architecture has a standard convention (MIPS o32, ARM AAPCS, AArch64 AAPCS64) that decides which registers carry arguments and which ones a function must preserve. Our code generator follows the MIPS column. A retargeted back end would follow one of the others.</p>
+<div class="tablewrap"><table class="cmp">
+<thead><tr><th>Role</th><th>MIPS32 (o32)</th><th>ARM A32 (AAPCS)</th><th>AArch64 (AAPCS64)</th></tr></thead>
+<tbody>
+<tr><td>Always zero</td><td><code>$0</code> <code>$zero</code></td><td>—</td><td><code>xzr</code> / <code>wzr</code></td></tr>
+<tr><td>Assembler / linker scratch</td><td><code>$1</code> <code>$at</code></td><td><code>r12</code> <code>ip</code></td><td><code>x16</code>, <code>x17</code> (IP0, IP1)</td></tr>
+<tr><td>Return value</td><td><code>$2</code>–<code>$3</code> <code>$v0</code>–<code>$v1</code></td><td><code>r0</code> (and <code>r1</code> for 64-bit results)</td><td><code>x0</code> (and <code>x1</code>)</td></tr>
+<tr><td>Arguments</td><td><code>$4</code>–<code>$7</code> <code>$a0</code>–<code>$a3</code>, the rest on the stack</td><td><code>r0</code>–<code>r3</code>, the rest on the stack</td><td><code>x0</code>–<code>x7</code>, the rest on the stack</td></tr>
+<tr><td>Caller-saved temporaries</td><td><code>$8</code>–<code>$15</code>, <code>$24</code>–<code>$25</code> <code>$t0</code>–<code>$t9</code></td><td><code>r0</code>–<code>r3</code>, <code>r12</code></td><td><code>x9</code>–<code>x15</code> (and <code>x0</code>–<code>x8</code>, <code>x16</code>–<code>x17</code>)</td></tr>
+<tr><td>Callee-saved</td><td><code>$16</code>–<code>$23</code> <code>$s0</code>–<code>$s7</code>, <code>$30</code></td><td><code>r4</code>–<code>r11</code></td><td><code>x19</code>–<code>x28</code></td></tr>
+<tr><td>Frame pointer</td><td><code>$30</code> <code>$fp</code></td><td><code>r11</code> <code>fp</code> (<code>r7</code> in Thumb)</td><td><code>x29</code> <code>fp</code></td></tr>
+<tr><td>Stack pointer</td><td><code>$29</code> <code>$sp</code></td><td><code>r13</code> <code>sp</code></td><td><code>sp</code>, kept 16-byte aligned</td></tr>
+<tr><td>Return address</td><td><code>$31</code> <code>$ra</code>, set by <code>jal</code></td><td><code>r14</code> <code>lr</code>, set by <code>bl</code></td><td><code>x30</code> <code>lr</code>, set by <code>bl</code></td></tr>
+<tr><td>Program counter</td><td>hidden</td><td><code>r15</code> <code>pc</code></td><td>hidden</td></tr>
+<tr><td>Reserved / special</td><td><code>$26</code>–<code>$27</code> <code>$k0</code>–<code>$k1</code> (OS kernel), <code>$28</code> <code>$gp</code> (globals)</td><td><code>r9</code> (platform-specific on some systems)</td><td><code>x18</code> (platform register), <code>x8</code> (address for large returned structs)</td></tr>
+<tr><td>Condition state</td><td>none: conditions live in ordinary registers</td><td>CPSR flags N, Z, C, V</td><td>NZCV flags</td></tr>
+</tbody></table></div>
+
+<h2 id="insn"><span class="secnum">3</span>Instruction mapping</h2>
+<p>A 32-bit integer variable in each case: <code>$t0</code>/<code>$t1</code> on MIPS, <code>r0</code>/<code>r1</code> on A32, <code>w0</code>/<code>w1</code> on AArch64. Instructions marked <span class="tag">pseudo</span> are expanded by the MIPS assembler into one or more real instructions.</p>
+<div class="tablewrap"><table class="cmp">
+<thead><tr><th>Operation</th><th>MIPS32</th><th>ARM A32</th><th>AArch64</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="4">Data movement</td></tr>
+<tr><td>Small constant</td><td><code>li $t0, 5</code> <span class="tag">pseudo</span></td><td><code>mov r0, #5</code></td><td><code>mov w0, #5</code></td></tr>
+<tr><td>Large constant</td><td><code>li $t0, 0x12345678</code><br>= <code>lui</code> + <code>ori</code></td><td><code>movw r0, #0x5678</code><br><code>movt r0, #0x1234</code></td><td><code>movz w0, #0x5678</code><br><code>movk w0, #0x1234, lsl #16</code></td></tr>
+<tr><td>Copy register</td><td><code>move $t1, $t0</code> <span class="tag">pseudo</span></td><td><code>mov r1, r0</code></td><td><code>mov w1, w0</code></td></tr>
+<tr><td>Load word</td><td><code>lw $t0, 8($sp)</code></td><td><code>ldr r0, [sp, #8]</code></td><td><code>ldr w0, [sp, #8]</code></td></tr>
+<tr><td>Store word</td><td><code>sw $t0, 8($sp)</code></td><td><code>str r0, [sp, #8]</code></td><td><code>str w0, [sp, #8]</code></td></tr>
+<tr><td>Address of a global</td><td><code>la $t0, g</code> <span class="tag">pseudo</span></td><td><code>ldr r0, =g</code></td><td><code>adrp x0, g</code><br><code>add x0, x0, :lo12:g</code></td></tr>
+<tr><td>Array element <code>a[i]</code></td><td><code>sll $t2, $t1, 2</code><br><code>add $t2, $t2, $s0</code><br><code>lw $t3, 0($t2)</code></td><td><code>ldr r3, [r4, r1, lsl #2]</code></td><td><code>ldr w3, [x4, w1, sxtw #2]</code></td></tr>
+<tr class="grp"><td colspan="4">Arithmetic and logic</td></tr>
+<tr><td>Add</td><td><code>add $t2, $t0, $t1</code></td><td><code>add r2, r0, r1</code></td><td><code>add w2, w0, w1</code></td></tr>
+<tr><td>Add immediate</td><td><code>addi $t2, $t0, 4</code></td><td><code>add r2, r0, #4</code></td><td><code>add w2, w0, #4</code></td></tr>
+<tr><td>Subtract</td><td><code>sub $t2, $t0, $t1</code></td><td><code>sub r2, r0, r1</code></td><td><code>sub w2, w0, w1</code></td></tr>
+<tr><td>Negate</td><td><code>neg $t1, $t0</code> <span class="tag">pseudo</span></td><td><code>rsb r1, r0, #0</code></td><td><code>neg w1, w0</code></td></tr>
+<tr><td>Multiply</td><td><code>mul $t2, $t0, $t1</code></td><td><code>mul r2, r0, r1</code></td><td><code>mul w2, w0, w1</code></td></tr>
+<tr><td>Divide</td><td><code>div $t0, $t1</code><br><code>mflo $t2</code></td><td><code>sdiv r2, r0, r1</code> (if the core has it; otherwise a library call)</td><td><code>sdiv w2, w0, w1</code></td></tr>
+<tr><td>Remainder</td><td><code>div $t0, $t1</code><br><code>mfhi $t2</code></td><td><code>sdiv r3, r0, r1</code><br><code>mls r2, r3, r1, r0</code></td><td><code>sdiv w3, w0, w1</code><br><code>msub w2, w3, w1, w0</code></td></tr>
+<tr><td>And / or / xor</td><td><code>and</code> / <code>or</code> / <code>xor</code></td><td><code>and</code> / <code>orr</code> / <code>eor</code></td><td><code>and</code> / <code>orr</code> / <code>eor</code></td></tr>
+<tr><td>Bitwise not</td><td><code>nor $t1, $t0, $zero</code></td><td><code>mvn r1, r0</code></td><td><code>mvn w1, w0</code></td></tr>
+<tr><td>Shift left / arithmetic right</td><td><code>sll</code> / <code>sra</code></td><td><code>lsl</code> / <code>asr</code> (or a shifted operand on any instruction)</td><td><code>lsl</code> / <code>asr</code></td></tr>
+<tr class="grp"><td colspan="4">Comparison and control</td></tr>
+<tr><td>Compare to a 0/1 value</td><td><code>slt $t2, $t0, $t1</code></td><td><code>cmp r0, r1</code><br><code>movlt r2, #1</code><br><code>movge r2, #0</code></td><td><code>cmp w0, w1</code><br><code>cset w2, lt</code></td></tr>
+<tr><td>Equality to a 0/1 value</td><td><code>seq $t2, $t0, $t1</code> <span class="tag">pseudo</span></td><td><code>cmp r0, r1</code><br><code>moveq r2, #1</code><br><code>movne r2, #0</code></td><td><code>cmp w0, w1</code><br><code>cset w2, eq</code></td></tr>
+<tr><td>Branch if equal</td><td><code>beq $t0, $t1, L</code></td><td><code>cmp r0, r1</code><br><code>beq L</code></td><td><code>cmp w0, w1</code><br><code>b.eq L</code></td></tr>
+<tr><td>Branch if zero</td><td><code>beq $t0, $zero, L</code></td><td><code>cmp r0, #0</code><br><code>beq L</code></td><td><code>cbz w0, L</code></td></tr>
+<tr><td>Unconditional jump</td><td><code>j L</code></td><td><code>b L</code></td><td><code>b L</code></td></tr>
+<tr><td>Jump to an address in a register</td><td><code>jr $t0</code></td><td><code>bx r0</code></td><td><code>br x0</code></td></tr>
+<tr><td>Call</td><td><code>jal f</code></td><td><code>bl f</code></td><td><code>bl f</code></td></tr>
+<tr><td>Return</td><td><code>jr $ra</code></td><td><code>bx lr</code> (or <code>pop {…, pc}</code>)</td><td><code>ret</code></td></tr>
+<tr><td>Save return address on entry</td><td><code>addi $sp, $sp, -8</code><br><code>sw $ra, 4($sp)</code></td><td><code>push {r4, lr}</code></td><td><code>stp x29, x30, [sp, #-16]!</code></td></tr>
+<tr><td>Print an integer</td><td><code>li $v0, 1</code><br><code>syscall</code> (a MARS/SPIM service)</td><td colspan="2">no built-in service: call <code>printf</code> from the C library with <code>bl printf</code></td></tr>
+</tbody></table></div>
+
+<h2 id="tac"><span class="secnum">4</span>From our TAC to each target</h2>
+<p>This is what a code generator emits for each TAC instruction involved in decisions. The MIPS column is what our <code>codegen.c</code> emits. The ARM columns are what a retargeted <code>codegen.c</code> would emit. Our TAC turns every comparison into a 0/1 <b>value</b>. That fits MIPS directly. On ARM the value has to be built from flags and then tested again, which is why the last row matters.</p>
+<div class="tablewrap"><table class="cmp">
+<thead><tr><th>TAC</th><th>MIPS32</th><th>ARM A32</th><th>AArch64</th></tr></thead>
+<tbody>
+<tr><td><code>t = a &gt; b</code></td><td><code>sgt $t2, $t0, $t1</code> <span class="tag">pseudo</span><br>(= <code>slt $t2, $t1, $t0</code>)</td><td><code>cmp r0, r1</code><br><code>movgt r2, #1</code><br><code>movle r2, #0</code></td><td><code>cmp w0, w1</code><br><code>cset w2, gt</code></td></tr>
+<tr><td><code>t = a == b</code></td><td><code>seq $t2, $t0, $t1</code> <span class="tag">pseudo</span></td><td><code>cmp r0, r1</code><br><code>moveq r2, #1</code><br><code>movne r2, #0</code></td><td><code>cmp w0, w1</code><br><code>cset w2, eq</code></td></tr>
+<tr><td><code>IF_FALSE t GOTO L</code></td><td><code>beq $t2, $zero, L</code></td><td><code>cmp r2, #0</code><br><code>beq L</code></td><td><code>cbz w2, L</code></td></tr>
+<tr><td><code>IF_TRUE t GOTO L</code></td><td><code>bne $t2, $zero, L</code></td><td><code>cmp r2, #0</code><br><code>bne L</code></td><td><code>cbnz w2, L</code></td></tr>
+<tr><td><code>GOTO L</code></td><td><code>j L</code></td><td><code>b L</code></td><td><code>b L</code></td></tr>
+<tr><td><code>L:</code></td><td><code>L:</code></td><td><code>L:</code></td><td><code>L:</code></td></tr>
+<tr><td><code>RETURN v</code></td><td><code>move $v0, …</code><br><code>j f__epilogue</code></td><td><code>mov r0, …</code><br><code>b f__epilogue</code></td><td><code>mov w0, …</code><br><code>b f__epilogue</code></td></tr>
+<tr><td>Fused pair<br><code>t = a &gt; b</code><br><code>IF_FALSE t GOTO L</code></td><td><code>ble $t0, $t1, L</code> <span class="tag">pseudo</span><br>(= <code>slt $at, $t1, $t0</code> + <code>beq $at, $zero, L</code>)</td><td><code>cmp r0, r1</code><br><code>ble L</code></td><td><code>cmp w0, w1</code><br><code>b.le L</code></td></tr>
+</tbody></table></div>
+<div class="note"><b>The fused pair is where ARM catches up</b><p>When a comparison's only use is the very next <code>IF_FALSE</code>, a back end can skip building the 0/1 value and branch on the comparison directly. On ARM that cuts five instructions (<code>cmp</code>, two <code>mov</code>s, <code>cmp</code>, <code>beq</code>) down to two. On MIPS it saves almost nothing, because <code>ble</code> expands to the same <code>slt</code> + <code>beq</code>. This is the "flow-of-control" translation of booleans from the lecture notes, and an ARM back end would want it from the start.</p></div>
+
+<h2 id="if"><span class="secnum">5</span>if and if-else, in detail</h2>
+<p>In both examples <code>x</code> is in <code>$t0</code> / <code>r0</code> / <code>w0</code> and <code>y</code> is in <code>$t1</code> / <code>r1</code> / <code>w1</code>. The "literal" rows translate our TAC one instruction at a time. The rows below them show what a better back end could do.</p>
+
+<h3>if without else</h3>
+<div class="twocol" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+<pre><code><span class="cm">// source</span>
+if (x &gt; 0) { y = 1; }</code></pre>
+<pre><code><span class="cm">; our TAC</span>
+    t0 = x &gt; 0
+    IF_FALSE t0 GOTO L1
+    y = 1
+L1:</code></pre>
+</div>
+<div class="tablewrap"><table class="cmp">
+<thead><tr><th>Aspect</th><th>MIPS32</th><th>ARM A32</th><th>AArch64</th></tr></thead>
+<tbody>
+<tr><td>Literal, from TAC</td>
+<td><pre><code>    sgt  $t2, $t0, $zero
+    beq  $t2, $zero, L1
+    li   $t1, 1
+L1:</code></pre></td>
+<td><pre><code>    cmp   r0, #0
+    movgt r2, #1
+    movle r2, #0
+    cmp   r2, #0
+    beq   L1
+    mov   r1, #1
+L1:</code></pre></td>
+<td><pre><code>    cmp  w0, #0
+    cset w2, gt
+    cbz  w2, L1
+    mov  w1, #1
+L1:</code></pre></td></tr>
+<tr><td>Fused compare and branch</td>
+<td><pre><code>    blez $t0, L1
+    li   $t1, 1
+L1:</code></pre></td>
+<td><pre><code>    cmp  r0, #0
+    ble  L1
+    mov  r1, #1
+L1:</code></pre></td>
+<td><pre><code>    cmp  w0, #0
+    b.le L1
+    mov  w1, #1
+L1:</code></pre></td></tr>
+<tr><td>No branch at all</td>
+<td><pre><code>    li   $t3, 1
+    sgt  $t2, $t0, $zero
+    movn $t1, $t3, $t2</code></pre>(<code>movn</code>: move if not zero)</td>
+<td><pre><code>    cmp   r0, #0
+    movgt r1, #1</code></pre></td>
+<td><pre><code>    mov  w3, #1
+    cmp  w0, #0
+    csel w1, w3, w1, gt</code></pre></td></tr>
+<tr><td>Instructions: literal / fused / no branch</td><td class="num">3 / 2 / 3</td><td class="num">6 / 3 / 2</td><td class="num">4 / 3 / 3</td></tr>
+<tr><td>The condition is inverted</td><td colspan="3">The branch <em>skips</em> the body, so it tests the opposite of the source condition: <code>x &gt; 0</code> becomes "branch if <code>x ≤ 0</code>" (<code>blez</code>, <code>ble</code>, <code>b.le</code>). <code>IF_FALSE</code> in our TAC expresses exactly this inversion. The no-branch form tests the condition as written (<code>gt</code>).</td></tr>
+</tbody></table></div>
+
+<h3>if-else</h3>
+<div class="twocol" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+<pre><code><span class="cm">// source</span>
+if (x &gt; 100) { y = 10; }
+else          { y = 20; }</code></pre>
+<pre><code><span class="cm">; our TAC</span>
+    t0 = x &gt; 100
+    IF_FALSE t0 GOTO L2
+    y = 10
+    GOTO L3
+L2: y = 20
+L3:</code></pre>
+</div>
+<div class="tablewrap"><table class="cmp">
+<thead><tr><th>Aspect</th><th>MIPS32</th><th>ARM A32</th><th>AArch64</th></tr></thead>
+<tbody>
+<tr><td>Literal, from TAC</td>
+<td><pre><code>    li   $t3, 100
+    sgt  $t2, $t0, $t3
+    beq  $t2, $zero, L2
+    li   $t1, 10
+    j    L3
+L2: li   $t1, 20
+L3:</code></pre></td>
+<td><pre><code>    cmp   r0, #100
+    movgt r2, #1
+    movle r2, #0
+    cmp   r2, #0
+    beq   L2
+    mov   r1, #10
+    b     L3
+L2: mov   r1, #20
+L3:</code></pre></td>
+<td><pre><code>    cmp  w0, #100
+    cset w2, gt
+    cbz  w2, L2
+    mov  w1, #10
+    b    L3
+L2: mov  w1, #20
+L3:</code></pre></td></tr>
+<tr><td>Fused compare and branch</td>
+<td><pre><code>    slti $t2, $t0, 101
+    bne  $t2, $zero, L2
+    li   $t1, 10
+    j    L3
+L2: li   $t1, 20
+L3:</code></pre>(<code>x &lt; 101</code> means <code>x ≤ 100</code>, which fits a 16-bit immediate)</td>
+<td><pre><code>    cmp  r0, #100
+    ble  L2
+    mov  r1, #10
+    b    L3
+L2: mov  r1, #20
+L3:</code></pre></td>
+<td><pre><code>    cmp  w0, #100
+    b.le L2
+    mov  w1, #10
+    b    L3
+L2: mov  w1, #20
+L3:</code></pre></td></tr>
+<tr><td>No branch at all</td>
+<td><pre><code>    li   $t1, 20
+    li   $t3, 10
+    slti $t2, $t0, 101
+    movz $t1, $t3, $t2</code></pre>(<code>movz</code>: move if zero)</td>
+<td><pre><code>    cmp   r0, #100
+    movgt r1, #10
+    movle r1, #20</code></pre></td>
+<td><pre><code>    mov  w3, #10
+    mov  w4, #20
+    cmp  w0, #100
+    csel w1, w3, w4, gt</code></pre></td></tr>
+<tr><td>Branches executed</td><td colspan="3">With branches, the then-path runs one conditional branch (not taken) plus one jump, and the else-path runs one taken branch. That is the same on all three machines. The no-branch forms execute <b>both</b> assignments' work and never branch, which wins when the bodies are tiny and the condition is hard to predict.</td></tr>
+<tr><td>Why the <code>GOTO</code> / <code>j</code> / <code>b</code> matters</td><td colspan="3">Without the jump at the end of the then-part, execution falls into the else-part and both run. Every target needs it. Only the spelling changes.</td></tr>
+<tr><td>When predication pays</td><td colspan="3">Only for short bodies. A predicated instruction still occupies a pipeline slot when its condition is false, so a long body costs more predicated than skipped. In Thumb-2, predication needs an <code>IT</code> block covering at most four instructions. AArch64 dropped general predication and kept only <code>csel</code>-style selects for exactly this reason. Deciding when to convert is a compiler pass of its own, <b>if-conversion</b>.</td></tr>
+<tr><td>MIPS delay slot</td><td colspan="3">On real MIPS hardware, the instruction after <code>beq</code> or <code>j</code> runs before the jump takes effect. A compiler either fills that slot with useful work or emits a <code>nop</code>. MARS and SPIM turn delayed branching off by default, which is why our output has no <code>nop</code>s. ARM has no delay slots.</td></tr>
+</tbody></table></div>
+
+<h2 id="logic"><span class="secnum">6</span>Short-circuit conditions</h2>
+<p>Our compiler turns <code>&amp;&amp;</code> and <code>||</code> into <b>values</b>: it evaluates both sides, combines them (<code>t0 = t1 &amp;&amp; t2</code>), and then tests the result. That gives the right answer when both sides are plain comparisons. C semantics require <b>short-circuit</b> evaluation, though: if the right side calls a function, that call must not happen when the left side already decides the result. The flow-of-control form below gets that right, and it is also shorter on every target. Below, <code>a</code>, <code>b</code> and <code>y</code> are in the first three registers of each machine.</p>
+<div class="tablewrap"><table class="cmp">
+<thead><tr><th>Form</th><th>MIPS32</th><th>ARM A32</th><th>AArch64</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="4">if (a &gt; 0 &amp;&amp; b &gt; 0) { y = 1; }</td></tr>
+<tr><td>Value form (what our TAC does)</td>
+<td><pre><code>    sgt  $t3, $t0, $zero
+    sgt  $t4, $t1, $zero
+    and  $t5, $t3, $t4
+    beq  $t5, $zero, L0
+    li   $t2, 1
+L0:</code></pre></td>
+<td><pre><code>    cmp   r0, #0
+    movgt r3, #1
+    movle r3, #0
+    cmp   r1, #0
+    movgt r4, #1
+    movle r4, #0
+    ands  r5, r3, r4
+    beq   L0
+    mov   r2, #1
+L0:</code></pre></td>
+<td><pre><code>    cmp  w0, #0
+    cset w3, gt
+    cmp  w1, #0
+    cset w4, gt
+    and  w5, w3, w4
+    cbz  w5, L0
+    mov  w2, #1
+L0:</code></pre></td></tr>
+<tr><td>Flow of control (short-circuit)</td>
+<td><pre><code>    blez $t0, L0
+    blez $t1, L0
+    li   $t2, 1
+L0:</code></pre></td>
+<td><pre><code>    cmp  r0, #0
+    ble  L0
+    cmp  r1, #0
+    ble  L0
+    mov  r2, #1
+L0:</code></pre></td>
+<td><pre><code>    cmp  w0, #0
+    b.le L0
+    cmp  w1, #0
+    b.le L0
+    mov  w2, #1
+L0:</code></pre></td></tr>
+<tr><td>No branch at all</td>
+<td>not practical without conditional compares</td>
+<td><pre><code>    cmp   r0, #0
+    cmpgt r1, #0
+    movgt r2, #1</code></pre></td>
+<td><pre><code>    mov  w3, #1
+    cmp  w0, #0
+    ccmp w1, #0, #4, gt
+    csel w2, w3, w2, gt</code></pre></td></tr>
+<tr class="grp"><td colspan="4">if (a &gt; 0 || b &gt; 0) { y = 1; }</td></tr>
+<tr><td>Flow of control (short-circuit)</td>
+<td><pre><code>    bgtz $t0, Lbody
+    blez $t1, L0
+Lbody:
+    li   $t2, 1
+L0:</code></pre></td>
+<td><pre><code>    cmp  r0, #0
+    bgt  Lbody
+    cmp  r1, #0
+    ble  L0
+Lbody:
+    mov  r2, #1
+L0:</code></pre></td>
+<td><pre><code>    cmp  w0, #0
+    b.gt Lbody
+    cmp  w1, #0
+    b.le L0
+Lbody:
+    mov  w2, #1
+L0:</code></pre></td></tr>
+<tr><td>No branch at all</td>
+<td>not practical</td>
+<td><pre><code>    cmp   r0, #0
+    cmple r1, #0
+    movgt r2, #1</code></pre></td>
+<td><pre><code>    mov  w3, #1
+    cmp  w0, #0
+    ccmp w1, #0, #0, le
+    csel w2, w3, w2, gt</code></pre></td></tr>
+<tr><td>How the branch-free ARM forms work</td><td colspan="3">A32 <code>cmpgt</code> runs the second comparison only if the first one said "greater". Otherwise the flags from the first <code>cmp</code> survive and decide the <code>movgt</code>. AArch64 <code>ccmp w1, #0, #4, gt</code> does the same: if <code>gt</code> holds it compares <code>w1</code>; if not, it sets the flags to the constant <code>#4</code> (Z=1), which reads as "not greater". For <code>||</code>, <code>#0</code> (all flags clear) reads as "greater". This is short-circuit evaluation done in the flags, with no branch.</td></tr>
+</tbody></table></div>
+
+<h2 id="switch"><span class="secnum">7</span>switch, in detail</h2>
+<div class="twocol" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+<pre><code><span class="cm">// source</span>
+switch (x) {
+  case 1:  y = 10; break;
+  case 2:  y = 20; break;
+  case 3:  y = 30; break;
+  default: y = 99;
+}</code></pre>
+<pre><code><span class="cm">; our TAC: tests first, bodies after</span>
+    __sw0 = x
+    t0 = __sw0 == 1
+    IF_FALSE t0 GOTO L6
+    GOTO L0
+L6: t0 = __sw0 == 2
+    IF_FALSE t0 GOTO L7
+    GOTO L1
+L7: t0 = __sw0 == 3
+    IF_FALSE t0 GOTO L4
+    GOTO L2
+L4: GOTO L3          <span class="cm">; default</span>
+L0: y = 10
+    GOTO Lend        <span class="cm">; break</span>
+L1: y = 20
+    GOTO Lend
+L2: y = 30
+    GOTO Lend
+L3: y = 99
+Lend:</code></pre>
+</div>
+<p>Our compiler always produces a <b>linear chain</b>: it copies the switch value into a hidden variable (<code>__sw0</code>) so it is evaluated once, tests each case in order, and lays the bodies out afterwards in source order. Optimizing compilers choose among three strategies. The <a href="if-vs-switch.html">if vs switch</a> page has a calculator for that choice. This table shows what each strategy looks like on both machines.</p>
+<div class="tablewrap"><table class="cmp">
+<thead><tr><th>Aspect</th><th>MIPS32</th><th>ARM A32</th><th>AArch64</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="4">Strategy 1: linear chain (what our compiler does)</td></tr>
+<tr><td>One case, literal from TAC</td>
+<td><pre><code>    li   $t4, 1
+    seq  $t5, $t3, $t4
+    beq  $t5, $zero, L6
+    j    L0
+L6:</code></pre></td>
+<td><pre><code>    cmp   r3, #1
+    moveq r5, #1
+    movne r5, #0
+    cmp   r5, #0
+    beq   L6
+    b     L0
+L6:</code></pre></td>
+<td><pre><code>    cmp  w3, #1
+    cset w5, eq
+    cbz  w5, L6
+    b    L0
+L6:</code></pre></td></tr>
+<tr><td>Whole dispatch, fused</td>
+<td><pre><code>    li   $t4, 1
+    beq  $t0, $t4, L0
+    li   $t4, 2
+    beq  $t0, $t4, L1
+    li   $t4, 3
+    beq  $t0, $t4, L2
+    j    L3</code></pre></td>
+<td><pre><code>    cmp  r0, #1
+    beq  L0
+    cmp  r0, #2
+    beq  L1
+    cmp  r0, #3
+    beq  L2
+    b    L3</code></pre></td>
+<td><pre><code>    cmp  w0, #1
+    b.eq L0
+    cmp  w0, #2
+    b.eq L1
+    cmp  w0, #3
+    b.eq L2
+    b    L3</code></pre></td></tr>
+<tr><td>Bodies (identical shape on all three)</td>
+<td><pre><code>L0: li  $t1, 10
+    j   Lend
+L1: li  $t1, 20
+    j   Lend
+L2: li  $t1, 30
+    j   Lend
+L3: li  $t1, 99
+Lend:</code></pre></td>
+<td><pre><code>L0: mov r1, #10
+    b   Lend
+L1: mov r1, #20
+    b   Lend
+L2: mov r1, #30
+    b   Lend
+L3: mov r1, #99
+Lend:</code></pre></td>
+<td><pre><code>L0: mov w1, #10
+    b   Lend
+L1: mov w1, #20
+    b   Lend
+L2: mov w1, #30
+    b   Lend
+L3: mov w1, #99
+Lend:</code></pre></td></tr>
+<tr><td>Cost</td><td colspan="3">Up to <i>n</i> tests to reach the last case. Each fused test is 2 instructions on every target. MIPS needs a <code>li</code> because <code>beq</code> compares two registers; ARM's <code>cmp</code> takes the constant directly.</td></tr>
+<tr class="grp"><td colspan="4">Strategy 2: jump table (dense values, here 1..3)</td></tr>
+<tr><td>Dispatch</td>
+<td><pre><code>    addi  $t4, $t0, -1
+    sltiu $t5, $t4, 3
+    beq   $t5, $zero, L3
+    sll   $t4, $t4, 2
+    la    $t5, Jtab
+    addu  $t5, $t5, $t4
+    lw    $t5, 0($t5)
+    jr    $t5
+
+    .data
+Jtab: .word L0, L1, L2
+    .text</code></pre></td>
+<td><pre><code>    sub   r2, r0, #1
+    cmp   r2, #2
+    ldrls pc, [pc, r2, lsl #2]
+    b     L3
+    .word L0, L1, L2</code></pre></td>
+<td><pre><code>    sub   w2, w0, #1
+    cmp   w2, #2
+    b.hi  L3
+    adr   x3, Jtab
+    ldrsw x4, [x3, w2, uxtw #2]
+    add   x3, x3, x4
+    br    x3
+Jtab: .word L0-Jtab, L1-Jtab, L2-Jtab</code></pre></td></tr>
+<tr><td>Instructions to dispatch</td><td class="num">9 (<code>la</code> is 2)</td><td class="num">3</td><td class="num">7</td></tr>
+<tr><td>One test for both bounds</td><td colspan="3">After subtracting the smallest case value, a single <b>unsigned</b> comparison rejects both "too small" and "too large", because a negative index wraps to a huge unsigned number: <code>sltiu</code> on MIPS, condition <code>ls</code>/<code>hi</code> (lower-or-same / higher) on ARM.</td></tr>
+<tr><td>The A32 trick</td><td colspan="3"><code>ldrls pc, [pc, r2, lsl #2]</code> is the whole jump. It is predicated (<code>ls</code>), it loads straight into the program counter, and because <code>pc</code> reads as the current instruction + 8, the table starts exactly two instructions later, right after the <code>b L3</code> to the default. AArch64 cannot write <code>pc</code> or predicate a load, so it branches out of range first and ends with an indirect <code>br</code>. Its table holds 32-bit offsets instead of addresses, which keeps the code position-independent.</td></tr>
+<tr class="grp"><td colspan="4">Strategy 3: binary search (sparse values such as 1, 500, 90000)</td></tr>
+<tr><td>One step of the search</td>
+<td><pre><code>    li   $t4, 500
+    beq  $t0, $t4, L500
+    slt  $t5, $t0, $t4
+    bne  $t5, $zero, Llow
+    <span class="cm"># … upper half</span></code></pre></td>
+<td><pre><code>    cmp  r0, #500
+    beq  L500
+    blt  Llow
+    <span class="cm">@ … upper half</span></code></pre></td>
+<td><pre><code>    cmp  w0, #500
+    b.eq L500
+    b.lt Llow
+    <span class="cm">// … upper half</span></code></pre></td></tr>
+<tr><td>The difference</td><td colspan="3">ARM sets the flags <b>once</b> and lets two branches read them, one for "equal" and one for "less". MIPS has no flags, so the "less" test needs its own <code>slt</code>. (90000 also does not fit an ARM <code>cmp</code> immediate, so it would first be loaded into a register.)</td></tr>
+<tr class="grp"><td colspan="4">The same on every target</td></tr>
+<tr><td><code>break</code></td><td colspan="3">A jump to the end label: <code>j Lend</code> / <code>b Lend</code>.</td></tr>
+<tr><td>Fall-through</td><td colspan="3">No instruction at all. Leave out the jump and execution runs into the next body. Grouped labels (<code>case 4: case 5:</code>) are two names for the same address.</td></tr>
+<tr><td><code>default</code></td><td colspan="3">The target when every test fails or the index is out of range. With no <code>default</code>, that target is the end label.</td></tr>
+</tbody></table></div>
+
+<h2 id="take"><span class="secnum">8</span>What a retargeted back end must change</h2>
+<div class="tablewrap"><table class="cmp">
+<thead><tr><th>Part of codegen.c</th><th>MIPS today</th><th>ARM tomorrow</th></tr></thead>
+<tbody>
+<tr><td>Instruction selection</td><td><code>add</code>, <code>lw</code>, <code>sw</code>, <code>li</code>, <code>move</code></td><td>Mostly a renaming: <code>add</code>, <code>ldr</code>, <code>str</code>, <code>mov</code>. Watch the immediate ranges, which differ.</td></tr>
+<tr><td>Comparisons</td><td>A 0/1 value in a register</td><td>Flags. Fuse compare + <code>IF_FALSE</code> into <code>cmp</code> + inverted branch, or build the value with <code>cset</code> / predicated <code>mov</code>.</td></tr>
+<tr><td>Conditional branches</td><td><code>beq $t, $zero, L</code></td><td><code>cbz</code> (AArch64) or <code>cmp</code> + <code>beq</code></td></tr>
+<tr><td>Prologue / epilogue</td><td>Adjust <code>$sp</code>, save <code>$ra</code></td><td><code>push {…, lr}</code> / <code>pop {…, pc}</code>, or <code>stp</code>/<code>ldp</code> with a 16-byte-aligned <code>sp</code></td></tr>
+<tr><td>Arguments and return</td><td><code>$a0</code>–<code>$a3</code>, <code>$v0</code></td><td><code>r0</code>–<code>r3</code> (A32) or <code>x0</code>–<code>x7</code> (AArch64), result in <code>r0</code> / <code>x0</code></td></tr>
+<tr><td>Registers to allocate</td><td>About 18 usable</td><td>About 12 on A32, so more pressure and more spills. About 28 on AArch64.</td></tr>
+<tr><td>Output</td><td><code>syscall</code> services</td><td>Calls to <code>printf</code> in the C library</td></tr>
+<tr><td>Optional: new optimizations</td><td>—</td><td>If-conversion to predicated or <code>csel</code> code, conditional compares for <code>&amp;&amp;</code>/<code>||</code>, jump tables with <code>ldrls pc</code></td></tr>
+</tbody></table></div>
+<p>Everything before <code>codegen.c</code> (scanner, parser, AST, semantic analysis, TAC and the optimizer) stays the same. That is the point of having an IR, and it is the answer Activity 6 asks you to defend.</p>
+
+<footer class="pagefoot">
+  <span>Principles of Compiler Design</span>
+  <span><a href="lecture-notes.html">Topic 5 lecture notes</a> · <a href="activity-6-mips-vs-arm.html">Activity 6</a> · <a href="if-vs-switch.html">if vs switch</a> · <a href="dangling-else.html">Dangling else</a></span>
+</footer>
+</main>
+</body>
+</html>
