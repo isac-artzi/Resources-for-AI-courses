@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 6 Lecture Notes · Train Your Own Model: Shapes</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+       margin: 0; background: #F7F9FC; color: #1A1A1A; line-height: 1.6; }
+.container { max-width: 980px; margin: 24px auto 48px; background: white;
+             padding: 32px 48px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 8px; }
+.brand { color: #888; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; }
+h1 { color: #1F4E79; font-size: 1.9em; border-bottom: 3px solid #1F4E79;
+     padding-bottom: 10px; margin: 6px 0 8px; }
+.subtitle { color: #555; font-style: italic; margin-bottom: 24px; }
+h2 { color: #1F4E79; font-size: 1.35em; margin-top: 40px;
+     border-bottom: 1px solid #D0D8E0; padding-bottom: 4px; }
+h3 { color: #333; font-size: 1.12em; margin-top: 24px; }
+h4 { color: #555; font-size: 1.0em; margin-top: 18px; }
+p { margin: 12px 0; }
+ul, ol { margin: 12px 0; padding-left: 26px; }
+li { margin: 6px 0; }
+code, .code { font-family: "SF Mono", "Consolas", "Monaco", monospace;
+       background: #F2F4F7; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+pre { background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+      overflow-x: auto; border-left: 4px solid #1F4E79;
+      font-family: "SF Mono", "Consolas", "Monaco", monospace; font-size: 0.9em; }
+pre code { background: transparent; padding: 0; }
+.callout { background: #EAF1F8; border-left: 4px solid #1F4E79;
+           padding: 14px 18px; margin: 16px 0; border-radius: 4px; }
+.callout strong { color: #1F4E79; }
+.warn { background: #FFF8E1; border-left: 4px solid #F9A825; padding: 12px 16px;
+        margin: 14px 0; border-radius: 4px; font-size: 0.93em; }
+.demo { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+        padding: 22px; margin: 22px 0; }
+.demo h3 { margin-top: 0; color: #1F4E79; }
+.controls { display: flex; gap: 14px; align-items: flex-end;
+            flex-wrap: wrap; margin: 12px 0 16px; }
+.control { display: flex; flex-direction: column; gap: 4px; font-size: 0.88em; }
+.control label { color: #555; }
+.control input[type="range"] { width: 180px; }
+.control input[type="number"] { width: 80px; padding: 4px 8px;
+            border: 1px solid #CFD7DF; border-radius: 4px; font-family: inherit; }
+.control select { padding: 5px 8px; border: 1px solid #CFD7DF; border-radius: 4px;
+                  font-family: inherit; }
+.readout { background: white; border: 1px solid #E0E5EB; padding: 10px 14px;
+           border-radius: 6px; font-family: "SF Mono", Consolas, monospace;
+           font-size: 0.88em; min-width: 220px; }
+button { background: #1F4E79; color: white; border: 0; padding: 8px 16px;
+         border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.93em; }
+button:hover { background: #2D5C8C; }
+button.secondary { background: #E0E5EB; color: #1A1A1A; }
+button.secondary:hover { background: #CFD7DF; }
+canvas { background: white; border: 1px solid #E0E5EB; border-radius: 4px; display: block; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.col { flex: 1; min-width: 280px; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+      background: #F2F4F7; padding: 4px 8px; border-radius: 4px; }
+.eq-block { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+            background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+            text-align: center; margin: 14px 0; display: block; }
+.nav { display: flex; justify-content: space-between; margin-top: 40px;
+       padding-top: 16px; border-top: 1px solid #E0E5EB; font-size: 0.9em; color: #555; }
+.nav a { color: #1F4E79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.kv { display: grid; grid-template-columns: max-content auto;
+      column-gap: 14px; row-gap: 4px; margin: 8px 0; }
+.kv div:nth-child(odd) { color: #555; }
+.kv div:nth-child(even) { font-family: "SF Mono", Consolas, monospace; }
+.toc { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+       padding: 16px 22px; margin-bottom: 28px; font-size: 0.92em; }
+.toc h3 { margin: 0 0 8px; color: #1F4E79; font-size: 1.0em; }
+.toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 24px; }
+.toc a { color: #1F4E79; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.tag { display: inline-block; padding: 2px 8px; background: #E0E5EB;
+       border-radius: 12px; font-size: 0.75em; color: #555;
+       text-transform: uppercase; letter-spacing: 0.04em; margin-left: 8px; }
+.tag.interactive { background: #E1F0EA; color: #1B5E20; }
+.tag.code { background: #F2F4F7; color: #555; }
+.tag.math { background: #FCE8EE; color: #6E1414; }
+table.cmp { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 0.92em; }
+table.cmp th, table.cmp td { border: 1px solid #E0E5EB; padding: 8px 12px; text-align: left; }
+table.cmp th { background: #F2F4F7; color: #1F4E79; }
+.metric-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.9em; }
+.metric-bar .bar { flex: 1; height: 14px; background: #E0E5EB; border-radius: 4px; overflow: hidden; }
+.metric-bar .bar > div { height: 100%; background: #1F4E79; }
+.metric-bar .label { width: 90px; color: #555; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+.metric-bar .value { width: 60px; text-align: right; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
+
+.demo .controls{gap:14px 26px}.demo .control{min-width:210px}.demo .control input[type=range]{width:210px;accent-color:#1F4E79}.demo .readout{margin-top:12px;font-family:inherit;font-size:.96em}.tag.concept,.tag.practice,.tag.hardware,.tag.safety,.tag.ethics{background:#FFF1E0;color:#7a4a10}@media(max-width:640px){.demo{padding:14px}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="brand">Introduction to Robotics · Lecture notes · Topic 6 of 8</div>
+<h1>Topic 6: Train Your Own Model: Shapes</h1>
+<p class="subtitle">Data first. Then a loss, a slope and many small steps. And in the end the robot dances what it sees.</p>
+<div class="callout"><strong>Why this topic?</strong> Until now you used models that somebody prepared. In this topic you own the whole path: you collect the pictures, you give the labels, you train, you test, and the robot moves because of your model.</div>
+<div class="callout"><strong>After this topic you can</strong><ul><li>Collect and check a dataset that you can trust</li><li>Explain and write training: loss, gradient, learning rate</li><li>Extend a model from two classes to three with softmax</li><li>Report accuracy and reliability with a confusion matrix, and let the robot act on it</li></ul></div>
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_6_Big_Idea.html">How does a machine learn a shape that nobody described?</a> One question, one thing to play with, about five minutes. Every section below starts with a green box in plain words.</p></div>
+<div class="toc"><h3>In these notes</h3><ol><li><a href="#s1">The whole path</a></li><li><a href="#s2">Data that you can trust</a></li><li><a href="#s3">What the model really sees</a></li><li><a href="#s4">From a sum to a probability, and to a loss</a></li><li><a href="#s5">Training: rolling downhill</a></li><li><a href="#s6">Three shapes: softmax</a></li><li><a href="#s7">How good is it, really?</a></li><li><a href="#s8">Deploy: the model moves the robot</a></li></ol></div>
+<h2 id="s1">1 · The whole path <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Collect, label, check, prepare, train, test, use. Seven steps. The model is only one of them.</p><p class="ex"><b>Example.</b> A cook spends more time in the market and at the cutting board than at the stove.</p></div>
+<table class="cmp"><tr><th>Step</th><th>Question</th><th>Our tool</th></tr><tr><td>1. Collect</td><td>Do I have the variety of the real world?</td><td><code>bot.frame()</code> or drawings</td></tr><tr><td>2. Label</td><td>Would another person give the same label?</td><td><code>labels.csv</code></td></tr><tr><td>3. Check</td><td>Balanced? Nothing missing or double?</td><td><code>problems(rows)</code></td></tr><tr><td>4. Prepare</td><td>What does the model really see?</td><td><code>jl.crop16(frame)</code></td></tr><tr><td>5. Train</td><td>Does the loss go down?</td><td>300 small steps</td></tr><tr><td>6. Test</td><td>How good on hidden pictures?</td><td>confusion matrix</td></tr><tr><td>7. Use</td><td>What does the robot do when it is not sure?</td><td>limit for confidence</td></tr></table>
+<p>If the result is bad, go back to step 1, not to step 5. In most cases better data helps more than a better model.</p>
+<h2 id="s2">2 · Data that you can trust <span class="tag practice">practice</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The model learns everything that helps, also what you did not notice. If all circles are photographed on a blue table, it learns 'blue table'.</p><p class="ex"><b>Example.</b> A child has seen only white swans. One day it sees a black one and says: that is not a swan.</p></div>
+<p><strong>Plan variety before you take the first picture:</strong> size, position, angle, light, and the person who draws. Ten pictures of the same card are one picture, copied ten times.</p>
+<p><strong>Rules for labels</strong></p>
+<ul><li>Decide difficult cases first: is an oval a circle? Write the answer down</li><li>Use exactly the same words. <code>Circle</code>, <code>circle</code> and <code>circles</code> are three classes for a computer</li><li>The same number of pictures for every class</li><li>Never put the same picture into training <strong>and</strong> test</li></ul>
+<p>Look at all pictures together on a contact sheet. The human eye finds the one wrong label in two seconds.</p>
+<h2 id="s3">3 · What the model really sees <span class="tag code">code</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Not your photo. It sees 256 numbers: a small mask of 16 x 16 cells. We remove color, position and size, because they are not important for a shape.</p><p class="ex"><b>Example.</b> For the question 'which letter is it?' you ignore the color of the ink.</p></div>
+<pre><code>mask = jl.foreground(frame)          # what is not wall, floor or tape
+blob = jl.biggest_blob(mask)         # the largest connected object
+crop = 16 x 16 cells of this box     # values from 0 to 1</code></pre>
+<p>This step is called preprocessing, and it decides a lot. If the mask is wrong, the best model cannot help. <strong>Print the crop before you blame the model.</strong></p>
+<p>Now 256 inputs times one weight each, plus one b: 257 numbers. That is the whole model for two shapes.</p>
+<div class="demo"><h3>Demo · Which cells tell the difference?</h3><p>A circle and a square as 16 x 16 masks, and the difference between them. The model puts its weights exactly there.</p><div id="d3"></div></div>
+<h2 id="s4">4 · From a sum to a probability, and to a loss <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Multiply every cell with its weight, add everything, and squeeze the result between 0 and 1. Then compare with the truth: the loss says how bad it was.</p><p class="ex"><b>Example.</b> A teacher adds points for every part of an exam, turns the sum into a grade, and writes in red how far it is from the right answer.</p></div>
+<pre><code>z    = X.dot(w) + b                                              # one score for each picture
+p    = 1 / (1 + np.exp(-z))                                      # probability of 'square'
+loss = np.mean(-(y * np.log(p) + (1 - y) * np.log(1 - p)))       # cross-entropy</code></pre>
+<p>Why not simply count the mistakes? Because a count does not say in which direction to go. The loss changes a little with every small change of a weight. That gives us a slope, and a slope is an instruction.</p>
+<h2 id="s5">5 · Training: rolling downhill <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Stand on a hill in the fog. You feel the slope under your feet, and take a small step down. Again and again. That is gradient descent.</p><p class="ex"><b>Example.</b> You adjust the shower a little, feel, adjust again. You do not solve an equation.</p></div>
+<pre><code>for step in range(300):
+    p = sigmoid(X.dot(w) + b)
+    w = w - lr * X.T.dot(p - y) / len(y)
+    b = b - lr * (p - y).mean()</code></pre>
+<p><code>p - y</code> is the mistake. Multiplied with the input, it says who is responsible: a cell that was empty (0) had no influence, so its weight does not change.</p>
+<p><strong>The learning rate</strong> is the size of the step. Too small: you wait forever. Too large: you jump over the valley.</p>
+<div class="demo"><h3>Demo · Learning rate</h3><p>A ball on a loss curve with one weight. Thirty steps. Find a learning rate that is quick, and one that explodes.</p><div id="d5"></div></div>
+<h2 id="s6">6 · Three shapes: softmax <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Each shape gets its own weights and its own score. Softmax turns the scores into probabilities that add up to 1.</p><p class="ex"><b>Example.</b> Three friends divide one pizza. If one gets more, the others get less.</p></div>
+<pre><code>e = np.exp(z - z.max(axis=1, keepdims=True))
+p = e / e.sum(axis=1, keepdims=True)</code></pre>
+<p>Now the model has 3 x 256 weights and 3 b values: 771 numbers. The training loop stays the same. Only <code>y</code> changes: 'triangle' becomes the row <code>[0, 0, 1]</code>. This is called one-hot.</p>
+<p><strong>A trap:</strong> softmax must always give 100 percent to the shapes that it knows. Show it a star, and it will say 'triangle, 97 percent'. It has no word for 'none of these'. So your robot needs a rule for the unknown.</p>
+<div class="demo"><h3>Demo · Scores and probabilities</h3><p>Move the three scores. Can you make all three equal? Can you make one almost certain?</p><div id="d6"></div></div>
+<h2 id="s7">7 · How good is it, really? <span class="tag practice">practice</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Accuracy on hidden pictures, a confusion matrix, and the confidence. And one honest sentence about when it fails.</p><p class="ex"><b>Example.</b> A weather forecast that says '70 percent rain' is good if it rains on 7 of 10 such days.</p></div>
+<p>With 20 or 30 pictures you cannot hide many for the test. A good trick is <strong>leave one out</strong>: hide one picture, train with the others, test the hidden one. Repeat this for every picture. Our template does it in <code>train.py</code>.</p>
+<p><strong>Accuracy</strong> says how often it is right. <strong>Reliability</strong> says whether it is right every time in the same situation. Show the same card ten times, a little turned each time. Ten equal answers? Then it is reliable.</p>
+<p>For your report: <em>'On 30 hidden pictures the model is right in 29 cases. One square was taken for a circle: it was turned by 40 degrees. When I show a card ten times, I get ten equal answers.'</em></p>
+<h2 id="s8">8 · Deploy: the model moves the robot <span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Training needs all pictures. Using the model needs only the weights: one small file. Copy it to the robot, and it recognizes shapes with one multiplication.</p><p class="ex"><b>Example.</b> A cook needs years to learn a recipe. You need a page.</p></div>
+<pre><code>model.save("shape_model.npz")               # laptop, after the training
+model = jl.Softmax.load("shape_model.npz")  # robot, before the show
+name, p = model.predict(jl.crop16(bot.frame()))</code></pre>
+<p>Then the dance. A polygon with <em>n</em> sides needs <em>n</em> turns of 360 / <em>n</em> degrees. For a circle the inner track is slower than the outer one.</p>
+<p><strong>If the square does not close,</strong> that is not a mistake of the model. The model said 'square', and it was right. Seeing and driving are two different parts, and you can test them alone. That is the subject of Topic 7.</p>
+<h2>Use it in class</h2><p>These notes prepare the activities. The same files run in the <a href="../Simulator/Robot_Simulator.html">browser simulator</a>, on your laptop, and on the robot.</p><table class='cmp'><tr><th>When</th><th>Activity</th><th>Files</th></tr><tr><td>Week 11 Tuesday</td><td>Build a dataset that you can trust</td><td><a href="../Simulator/Robot_Simulator.html?program=w11_tue_build_a_dataset.py">open in the simulator</a> · <a href="../inclass/w11_tue_build_a_dataset.py" download>download</a></td></tr><tr><td>Week 11 Thursday</td><td>Teach it a circle: training is rolling downhill</td><td><a href="../Simulator/Robot_Simulator.html?program=w11_thu_teach_it_a_circle.py">open in the simulator</a> · <a href="../inclass/w11_thu_teach_it_a_circle.py" download>download</a></td></tr><tr><td>Week 12 Tuesday</td><td>Three shapes, and an honest report card</td><td><a href="../Simulator/Robot_Simulator.html?program=w12_tue_three_shapes.py">open in the simulator</a> · <a href="../inclass/w12_tue_three_shapes.py" download>download</a></td></tr><tr><td>Week 12 Thursday</td><td>The shape dance: your model moves the robot</td><td><a href="../Simulator/Robot_Simulator.html?program=w12_thu_shape_dance.py">open in the simulator</a> · <a href="../inclass/w12_thu_shape_dance.py" download>download</a></td></tr></table>
+<p>The complete example project of this topic is <a href="https://github.com/isac-artzi/Resources-for-AI-courses/tree/main/Introduction%20to%20Robotics/Project%20Templates/Topic_6_shape-dancer">Shape Dancer</a>: collect and label pictures, train a model, and let the robot drive the shape that it sees.</p>
+<div class="callout"><strong>A question about responsibility.</strong> Millions of pictures in famous datasets were labeled by people for very little money, and many photos were taken from the web without asking. You benefit from this work. What does fairness ask from a person who uses a dataset? Start small: say in your report where your pictures come from.</div>
+<div class="nav"><a href="../Topic_5_-_Color_and_AI_in_the_Loop/Lecture_Notes_Topic_5_Color_and_AI_in_the_Loop.html">← Topic 5</a><a href="Exercises_Topic_6_Training_a_Shape_Model.html">Practice exercises →</a></div></div>
+<script src="../assets/demo.js"></script>
+<script>
+demo("d3",[["r", "rotation of the square (degrees)", 0, 45, 1, 0]],300,(v,g,W,H)=>{const N=16,c=Math.min(15,(W-100)/(3*N)),A=[],B=[];const a=v.r/57.3;const co=Math.cos(a),si=Math.sin(a),e=(co+si)*.5;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const y=(i+.5)/N-.5,x=(j+.5)/N-.5;A.push(Math.hypot(x,y)<.5?1:0);const u=(x*co+y*si)*2*e,w=(-x*si+y*co)*2*e;B.push(Math.abs(u)<=.5&&Math.abs(w)<=.5?1:0)}let k=0;[["circle",A,q=>q?"#1F4E79":"#F2F4F7"],["square",B,q=>q?"#1F4E79":"#F2F4F7"],["difference",A.map((q,i)=>B[i]-q),q=>q>0?"#c2571a":q<0?"#2E7D4F":"#F2F4F7"]].forEach(([n,m,f],s)=>{const x0=20+s*(N*c+24);g.text(n,x0,24,"#333");m.forEach((q,i)=>{g.rect(x0+(i%N)*c,36+Math.floor(i/N)*c,c-1,c-1,f(q));if(s==2&&q)k++})});return `<b>${k}</b> of 256 cells are different. Turn the square: its corners move, and the task becomes harder.`});
+demo("d5",[["lr", "learning rate", 0.02, 1.1, 0.01, 0.12]],290,(v,g,W,H)=>{const f=q=>(q-3)**2,X=q=>W*.08+(q+3)*(W*.84)/12,Y=q=>H-24-q*(H-50)/40;for(let q=-3;q<9;q+=.05)g.line(X(q),Y(f(q)),X(q+.05),Y(f(q+.05)),"#1F4E79",3);let w=-2.4,n=0;for(let i=0;i<30;i++){const o=w;w-=v.lr*2*(w-3);if(Math.abs(w)<30){g.line(X(o),Y(f(o)),X(w),Y(f(w)),"#e0a070",1.5);g.dot(X(o),Y(f(o)),4.5,"#c2571a")}if(!n&&Math.abs(w-3)<.05)n=i+1}g.dot(X(3),Y(0),6,"#2E7D4F");return `After 30 steps the loss is <b>${f(w)>1e4?"enormous":f(w).toFixed(4)}</b>. `+(Math.abs(w-3)>6?"<b>It explodes.</b>":n?`It arrived after <b>${n}</b> steps.`:"Not there yet.")});
+demo("d6",[["a", "score circle", -4, 6, 0.1, 2], ["b", "score square", -4, 6, 0.1, 1], ["t", "score triangle", -4, 6, 0.1, 0]],280,(v,g,W,H)=>{const z=[v.a,v.b,v.t],e=z.map(Math.exp),s=e[0]+e[1]+e[2],bw=(W-160)/3;["circle","square","triangle"].forEach((n,i)=>{const p=e[i]/s,h=p*(H-80);g.rect(60+i*(bw+20),H-40-h,bw-20,h,["#1F4E79","#c2571a","#2E7D4F"][i]);g.text((100*p).toFixed(1)+"%",70+i*(bw+20),H-50-h,"#1A1A1A",18);g.text(n,70+i*(bw+20),H-14,"#555")});return `Sum of the three: <b>100%</b>. It does not matter how large the scores are, only the <b>differences</b> between them.`});
+</script>
+</body>
+</html>

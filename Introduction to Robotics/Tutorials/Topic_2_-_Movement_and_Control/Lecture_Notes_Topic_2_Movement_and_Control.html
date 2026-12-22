@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 2 Lecture Notes · Movement and Control</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+       margin: 0; background: #F7F9FC; color: #1A1A1A; line-height: 1.6; }
+.container { max-width: 980px; margin: 24px auto 48px; background: white;
+             padding: 32px 48px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 8px; }
+.brand { color: #888; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; }
+h1 { color: #1F4E79; font-size: 1.9em; border-bottom: 3px solid #1F4E79;
+     padding-bottom: 10px; margin: 6px 0 8px; }
+.subtitle { color: #555; font-style: italic; margin-bottom: 24px; }
+h2 { color: #1F4E79; font-size: 1.35em; margin-top: 40px;
+     border-bottom: 1px solid #D0D8E0; padding-bottom: 4px; }
+h3 { color: #333; font-size: 1.12em; margin-top: 24px; }
+h4 { color: #555; font-size: 1.0em; margin-top: 18px; }
+p { margin: 12px 0; }
+ul, ol { margin: 12px 0; padding-left: 26px; }
+li { margin: 6px 0; }
+code, .code { font-family: "SF Mono", "Consolas", "Monaco", monospace;
+       background: #F2F4F7; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+pre { background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+      overflow-x: auto; border-left: 4px solid #1F4E79;
+      font-family: "SF Mono", "Consolas", "Monaco", monospace; font-size: 0.9em; }
+pre code { background: transparent; padding: 0; }
+.callout { background: #EAF1F8; border-left: 4px solid #1F4E79;
+           padding: 14px 18px; margin: 16px 0; border-radius: 4px; }
+.callout strong { color: #1F4E79; }
+.warn { background: #FFF8E1; border-left: 4px solid #F9A825; padding: 12px 16px;
+        margin: 14px 0; border-radius: 4px; font-size: 0.93em; }
+.demo { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+        padding: 22px; margin: 22px 0; }
+.demo h3 { margin-top: 0; color: #1F4E79; }
+.controls { display: flex; gap: 14px; align-items: flex-end;
+            flex-wrap: wrap; margin: 12px 0 16px; }
+.control { display: flex; flex-direction: column; gap: 4px; font-size: 0.88em; }
+.control label { color: #555; }
+.control input[type="range"] { width: 180px; }
+.control input[type="number"] { width: 80px; padding: 4px 8px;
+            border: 1px solid #CFD7DF; border-radius: 4px; font-family: inherit; }
+.control select { padding: 5px 8px; border: 1px solid #CFD7DF; border-radius: 4px;
+                  font-family: inherit; }
+.readout { background: white; border: 1px solid #E0E5EB; padding: 10px 14px;
+           border-radius: 6px; font-family: "SF Mono", Consolas, monospace;
+           font-size: 0.88em; min-width: 220px; }
+button { background: #1F4E79; color: white; border: 0; padding: 8px 16px;
+         border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.93em; }
+button:hover { background: #2D5C8C; }
+button.secondary { background: #E0E5EB; color: #1A1A1A; }
+button.secondary:hover { background: #CFD7DF; }
+canvas { background: white; border: 1px solid #E0E5EB; border-radius: 4px; display: block; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.col { flex: 1; min-width: 280px; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+      background: #F2F4F7; padding: 4px 8px; border-radius: 4px; }
+.eq-block { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+            background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+            text-align: center; margin: 14px 0; display: block; }
+.nav { display: flex; justify-content: space-between; margin-top: 40px;
+       padding-top: 16px; border-top: 1px solid #E0E5EB; font-size: 0.9em; color: #555; }
+.nav a { color: #1F4E79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.kv { display: grid; grid-template-columns: max-content auto;
+      column-gap: 14px; row-gap: 4px; margin: 8px 0; }
+.kv div:nth-child(odd) { color: #555; }
+.kv div:nth-child(even) { font-family: "SF Mono", Consolas, monospace; }
+.toc { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+       padding: 16px 22px; margin-bottom: 28px; font-size: 0.92em; }
+.toc h3 { margin: 0 0 8px; color: #1F4E79; font-size: 1.0em; }
+.toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 24px; }
+.toc a { color: #1F4E79; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.tag { display: inline-block; padding: 2px 8px; background: #E0E5EB;
+       border-radius: 12px; font-size: 0.75em; color: #555;
+       text-transform: uppercase; letter-spacing: 0.04em; margin-left: 8px; }
+.tag.interactive { background: #E1F0EA; color: #1B5E20; }
+.tag.code { background: #F2F4F7; color: #555; }
+.tag.math { background: #FCE8EE; color: #6E1414; }
+table.cmp { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 0.92em; }
+table.cmp th, table.cmp td { border: 1px solid #E0E5EB; padding: 8px 12px; text-align: left; }
+table.cmp th { background: #F2F4F7; color: #1F4E79; }
+.metric-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.9em; }
+.metric-bar .bar { flex: 1; height: 14px; background: #E0E5EB; border-radius: 4px; overflow: hidden; }
+.metric-bar .bar > div { height: 100%; background: #1F4E79; }
+.metric-bar .label { width: 90px; color: #555; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+.metric-bar .value { width: 60px; text-align: right; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
+
+.demo .controls{gap:14px 26px}.demo .control{min-width:210px}.demo .control input[type=range]{width:210px;accent-color:#1F4E79}.demo .readout{margin-top:12px;font-family:inherit;font-size:.96em}.tag.concept,.tag.practice,.tag.hardware,.tag.safety,.tag.ethics{background:#FFF1E0;color:#7a4a10}@media(max-width:640px){.demo{padding:14px}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="brand">Introduction to Robotics · Lecture notes · Topic 2 of 8</div>
+<h1>Topic 2: Movement and Control</h1>
+<p class="subtitle">Calibration, two tracks, the pose, dead reckoning, and why feedback beats guessing.</p>
+<div class="callout"><strong>Why this topic?</strong> Your robot moves. But if a client says 'two feet forward, then right', a robot that drives 'about a second' is useless. This topic turns power into distance, and distance into a position.</div>
+<div class="callout"><strong>After this topic you can</strong><ul><li>Calibrate a robot: centimeters per second and degrees per second</li><li>Correct a robot that pulls to one side</li><li>Compute where the robot should be after any route</li><li>Describe the performance with two numbers: bias and spread</li></ul></div>
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_2_Big_Idea.html">How does a robot know how far it drove?</a> One question, one thing to play with, about five minutes. Every section below starts with a green box in plain words.</p></div>
+<div class="toc"><h3>In these notes</h3><ol><li><a href="#s1">Power is not speed</a></li><li><a href="#s2">Calibration: measure once, use it often</a></li><li><a href="#s3">Two tracks do everything</a></li><li><a href="#s4">Why straight is a curve</a></li><li><a href="#s5">The pose</a></li><li><a href="#s6">Dead reckoning: counting with closed eyes</a></li><li><a href="#s7">Open loop and closed loop</a></li><li><a href="#s8">Report it like an engineer</a></li></ol></div>
+<h2 id="s1">1 · Power is not speed <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The motor gets a share of the battery voltage. How fast the robot becomes depends on the battery, the floor and the load. So 0.4 means something different on every robot, and even on every day.</p><p class="ex"><b>Example.</b> Press the pedal of a car half down. How fast are you? It depends on the hill, the car and the wind.</p></div>
+<p>We tell the motor how much <strong>power</strong> to use, from -1 to 1. The electronics switch the voltage on and off thousands of times per second. This is called PWM. At 0.4 the voltage is on for 40 percent of the time.</p>
+<p>A full battery has about 12.4 V, an empty one about 11 V. With the same command the robot becomes slower during the lesson. Our lab assistant measured on a real JETANK that at about 11.5 V the tracks still turned, but the robot hardly moved. So write the voltage into every log.</p>
+<h2 id="s2">2 · Calibration: measure once, use it often <span class="tag math">math</span><span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Let the robot run for a known time and measure the distance. Do it for several times, draw a line, and you can turn every wish into a time.</p><p class="ex"><b>Example.</b> You do not know how much water your cup holds. Fill a 1 liter bottle with it once, count the cups, and you know it forever.</p></div>
+<pre><code>speed, offset = np.polyfit(times, distances, 1)     # the best line through your points
+seconds = (60 - offset) / speed                     # now you can ask for 60 cm</code></pre>
+<p>Why several points, not one? One measurement contains one accident. With five points you see whether they lie on a line at all. If the last point is far below the line, perhaps the battery was empty.</p>
+<p>Our library stores the result in <code>calibration_&lt;name&gt;.json</code>. <code>bot.drive(60)</code> and <code>bot.turn(90)</code> read it. Each robot needs its own file.</p>
+<h2 id="s3">3 · Two tracks do everything <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Same speed: straight. Different speeds: a curve. Opposite speeds: a turn on the spot. More is not needed to reach any place on a flat floor.</p><p class="ex"><b>Example.</b> Push a shopping cart harder with your right hand. It turns left.</p></div>
+<p>This drive is called <strong>differential drive</strong>, because the <em>difference</em> of the two sides makes the turn.</p>
+<pre><code>v = (left + right) / 2                 how fast the middle moves
+w = (right - left) / track_width       how fast it turns (radians per second)
+R = v / w                              radius of the curve</code></pre>
+<p>For our JETANK the effective distance between the tracks is about 16 cm in the simulator. Tracks slip sideways in every turn, so the value of your real robot is an experiment, not a number from a ruler.</p>
+<div class="demo"><h3>Demo · Drive with two sliders</h3><p>Six seconds of driving. Find a circle, a wide curve, and a turn on the spot. Can you drive a circle around the start point?</p><div id="d3"></div></div>
+<h2 id="s4">4 · Why straight is a curve <span class="tag concept">concept</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>No two motors are the same. If the left one is 5 percent weaker, the robot turns left, very slowly, all the time. A small correction factor repairs it. It is called trim.</p><p class="ex"><b>Example.</b> Close your eyes and walk straight on a large field. After 50 steps you are surprised.</p></div>
+<p>With <code>left = 0.95 * right</code> the difference is never zero, so <em>w</em> is never zero. After ten seconds you see it, after one second you do not. That is why you must test with long runs.</p>
+<p>The repair is simple: make the weak side a little stronger, <code>bot.motors(0.4 * trim, 0.4)</code>, and choose the trim with the smallest drift. Our library stores it as <code>left_trim</code>.</p>
+<div class="demo"><h3>Demo · Find the trim</h3><p>The left motor of this robot is 6 percent weaker. Move the slider until the path is straight.</p><div id="d4"></div></div>
+<h2 id="s5">5 · The pose <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Where am I, and where do I look? Three numbers answer both questions: x, y and the heading. Everything that drives or flies keeps them.</p><p class="ex"><b>Example.</b> 'I am at the fountain, and I look toward the library.' That is a pose.</p></div>
+<p>We agree on this: heading 0 looks along x, a <strong>left</strong> turn makes the heading larger, and angles stay between -180 and 180 degrees. 190 degrees and -170 degrees are the same direction, so <code>jl.wrap(190)</code> gives -170.</p>
+<pre><code>x = x + d * math.cos(math.radians(h))
+y = y + d * math.sin(math.radians(h))</code></pre>
+<p>If you mix up sine and cosine, your robot drives correctly to the wrong place. Test your function with an easy case: heading 90, distance 10. Only y may change.</p>
+<h2 id="s6">6 · Dead reckoning: counting with closed eyes <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Add up all moves, and you know where you should be. Not where you are. The difference grows with every move, and nothing inside the robot can see it.</p><p class="ex"><b>Example.</b> Count your steps in a dark room. After two turns you do not trust your count anymore. You put your hand out and feel for the wall: that is a sensor.</p></div>
+<p>Sailors navigated like this for centuries: speed, time and compass. They also knew that the error grows, so they looked for a lighthouse whenever they could.</p>
+<p>Three sources of error: the distance is a little wrong, the angle is a little wrong, and the tracks slip. <strong>The angle is the worst one</strong>, because it makes all following distances wrong too.</p>
+<div class="demo"><h3>Demo · The error grows</h3><p>Forty robots drive the same square with the same program. Each one makes small random errors. Which slider makes the cloud larger?</p><div id="d6"></div></div>
+<h2 id="s7">7 · Open loop and closed loop <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Open loop: do it and hope. Closed loop: do it, look, correct. All reliable machines are closed loops.</p><p class="ex"><b>Example.</b> A toaster with a timer is open loop. You, watching the bread, close the loop.</p></div>
+<table class="cmp"><tr><th></th><th>Open loop</th><th>Closed loop</th></tr><tr><td>How it works</td><td>command, and no look at the result</td><td>compare result and wish, correct the difference</td></tr><tr><td>Needs</td><td>a good calibration</td><td>a sensor</td></tr><tr><td>Fails when</td><td>the battery, floor or load changes</td><td>the sensor lies, or the correction is too strong</td></tr><tr><td>In this course</td><td>Topic 2: <code>bot.drive(60)</code></td><td>Topic 4: following the shoe</td></tr></table>
+<p>The simplest correction is <strong>P control</strong>: the correction is proportional to the error. <code>command = KP * (wish - measured)</code>. A ship, a drone and an oven use it. Maxwell explained in 1868 what happens when KP is too large: the machine starts to swing. You will see it with your own eyes in Week 8.</p>
+<h2 id="s8">8 · Report it like an engineer <span class="tag practice">practice</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>'It worked' is not a result. How often did you run it? How far was it away, on average? How different were the runs?</p><p class="ex"><b>Example.</b> Two dart players. One hits always the same wrong place, the other hits everywhere. They need different training.</p></div>
+<p>Measure the end point of at least five runs. Then write two numbers:</p>
+<ul><li><strong>Bias</strong>: the distance between the center of your end points and the target. Repair: calibration</li><li><strong>Spread</strong>: how far the end points are from each other. Repair: slower speed, better floor, a full battery, or a sensor</li></ul>
+<p>A sentence for your report: <em>'In 10 runs the robot stopped 3.8 cm from the target on average. The largest part is a bias of 3.1 cm to the left, which points to the trim of the left track.'</em> This is worth more than a perfect video of one lucky run.</p>
+<h2>Use it in class</h2><p>These notes prepare the activities. The same files run in the <a href="../Simulator/Robot_Simulator.html">browser simulator</a>, on your laptop, and on the robot.</p><table class='cmp'><tr><th>When</th><th>Activity</th><th>Files</th></tr><tr><td>Week 3 Tuesday</td><td>How fast is 0.4? Calibrate your robot</td><td><a href="../Simulator/Robot_Simulator.html?program=w03_tue_how_fast_is_point_four.py">open in the simulator</a> · <a href="../inclass/w03_tue_how_fast_is_point_four.py" download>download</a></td></tr><tr><td>Week 3 Thursday</td><td>A quarter turn, and a robot that pulls to one side</td><td><a href="../Simulator/Robot_Simulator.html?program=w03_thu_quarter_turn.py">open in the simulator</a> · <a href="../inclass/w03_thu_quarter_turn.py" download>download</a></td></tr><tr><td>Week 4 Tuesday</td><td>Where am I? Follow the robot with pencil and paper</td><td><a href="../Simulator/Robot_Simulator.html?program=w04_tue_where_am_i.py">open in the simulator</a> · <a href="../inclass/w04_tue_where_am_i.py" download>download</a></td></tr><tr><td>Week 4 Thursday</td><td>Run the route, then measure the miss</td><td><a href="../Simulator/Robot_Simulator.html?program=w04_thu_run_the_route.py">open in the simulator</a> · <a href="../inclass/w04_thu_run_the_route.py" download>download</a></td></tr></table>
+<p>The complete example project of this topic is <a href="https://github.com/isac-artzi/Resources-for-AI-courses/tree/main/Introduction%20to%20Robotics/Project%20Templates/Topic_2_route-runner">Route Runner</a>: forward 2 feet, right 90, forward 1 foot, left 90, wave. And a report about how well it went.</p>
+<div class="callout"><strong>A question about responsibility.</strong> Your robot missed the target by 4 cm in nine runs, and by 40 cm in one run. The video shows only one run. Which one do you show, and what do you say about the others? Honesty is easy when nobody would notice the difference. It counts when nobody would notice.</div>
+<div class="nav"><a href="../Topic_1_-_First_Contact/Lecture_Notes_Topic_1_First_Contact.html">← Topic 1</a><a href="Exercises_Topic_2_Movement_and_Control.html">Practice exercises →</a></div></div>
+<script src="../assets/demo.js"></script>
+<script>
+demo("d3",[["l", "left track (cm/s)", -20, 20, 1, 10], ["r", "right track (cm/s)", -20, 20, 1, 14]],360,(v,g,W,H)=>{let x=0,y=0,h=0;const s=1.5,X=()=>W*.38+x*s,Y=()=>H*.62-y*s;let a=[X(),Y()];g.dot(a[0],a[1],6,"#2E7D4F");const vv=(v.l+v.r)/2,w=(v.r-v.l)/16;for(let i=0;i<300;i++){h+=w*.02;x+=vv*.02*Math.cos(h);y+=vv*.02*Math.sin(h);const b=[X(),Y()];g.line(a[0],a[1],b[0],b[1],"#c2571a",3);a=b}
+g.arrow(a[0],a[1],a[0]+34*Math.cos(h),a[1]-34*Math.sin(h),"#1F4E79",4);return `v = <b>${vv.toFixed(1)} cm/s</b>, turning <b>${(w*57.3).toFixed(0)}° per second</b>, `+(Math.abs(w)<1e-9?"a straight line.":Math.abs(vv)<1e-9?"on the spot.":`radius <b>${Math.abs(vv/w).toFixed(0)} cm</b>.`)});
+demo("d4",[["t", "trim of the left track", 0.94, 1.14, 0.005, 1]],260,(v,g,W,H)=>{let x=0,y=0,h=0,a=[40,H/2];const L=12.5*.94*v.t,R=12.5;g.line(40,H/2,W-20,H/2,"#B8C2CB",1.5,[6,6]);for(let i=0;i<700;i++){h+=(R-L)/16*.02;x+=(L+R)/2*.02*Math.cos(h);y+=(L+R)/2*.02*Math.sin(h);const b=[40+x*4.4,H/2-y*4.4];g.line(a[0],a[1],b[0],b[1],"#c2571a",4);a=b}return `After 14 seconds the robot looks <b>${(h*57.3).toFixed(1)}°</b> away from its first direction, and it is <b>${y.toFixed(1)} cm</b> beside the line.`});
+demo("d6",[["a", "error in each turn (degrees)", 0, 12, 0.5, 3], ["d", "error in each distance (%)", 0, 15, 0.5, 3], ["k", "number of sides", 1, 8, 1, 4]],380,(v,g,W,H)=>{const r=g.rng(5),s=2.1,ox=W*.3,oy=H*.82;let sum=0,tx=0,ty=0,th=0;const T=[[0,0]];for(let i=0;i<v.k;i++){tx+=100*Math.cos(th);ty+=100*Math.sin(th);T.push([tx,ty]);th+=Math.PI/2}T.forEach((p,i)=>{if(i)g.line(ox+T[i-1][0]*s,oy-T[i-1][1]*s,ox+p[0]*s,oy-p[1]*s,"#B8C2CB",3,[7,5])});
+for(let n=0;n<40;n++){let x=0,y=0,h=0;for(let i=0;i<v.k;i++){const d=100*(1+g.gauss(r)*v.d/100);h+=i?g.gauss(r)*v.a/57.3+Math.PI/2:0;x+=d*Math.cos(h);y+=d*Math.sin(h)}g.dot(ox+x*s,oy-y*s,4,"#c2571a");sum+=Math.hypot(x-tx,y-ty)}g.dot(ox+tx*s,oy-ty*s,7,"#2E7D4F");return `Average miss after ${v.k} sides of 100 cm: <b>${(sum/40).toFixed(1)} cm</b>.`});
+</script>
+</body>
+</html>
