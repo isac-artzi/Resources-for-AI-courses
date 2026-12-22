@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Topic 7 Tutorial — Generative Models</title>
 <style>
 * { box-sizing: border-box; }
@@ -70,6 +71,20 @@ canvas { background: white; border: 1px solid #E0E5EB; border-radius: 4px; displ
 table.cmp { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 0.92em; }
 table.cmp th, table.cmp td { border: 1px solid #E0E5EB; padding: 8px 12px; text-align: left; }
 table.cmp th { background: #F2F4F7; color: #1F4E79; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
 </style>
 </head>
 <body>
@@ -82,6 +97,8 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 <div class="callout">
   <strong>What you should walk away with.</strong> (1) The full taxonomy of generative models and where each family wins. (2) The ELBO and KL term for a VAE, including the reparameterization trick. (3) The DDPM forward and reverse processes and the simple ε-prediction loss. (4) GAN architecture, mode collapse, and the standard stabilizers. (5) FID and Inception Score as complementary metrics, with their failure modes. (6) What a signed provenance manifest does and does not prove.
 </div>
+
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_7_Big_Idea.html">How does noise become something new?</a> One question, one thing to play with, about five minutes. The green boxes on this page explain every section in plain words, with a small example.</p></div>
 
 <div class="toc">
   <h3>What's in this tutorial</h3>
@@ -109,6 +126,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §1 Taxonomy -->
 <h2 id="s1">1 · Generative models, taxonomy <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Until now the model was a judge: picture in, verdict out. Now it is an artist: random numbers in, picture out.</p><p class="ex"><b>Example.</b> Three schools of artists: VAE (a map), diffusion (cleaning up noise), GAN (a forger and a critic).</p></div>
 <p>All generative models try to learn or sample from a data distribution <code>p(x)</code>. They differ in <em>how</em> they parametrize and learn it.</p>
 <table class="cmp">
   <tr><th>Family</th><th>Approach</th><th>Sampling</th><th>Likelihood</th></tr>
@@ -121,6 +139,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §2 VAE architecture -->
 <h2 id="s2">2 · VAE architecture, end to end <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A police artist may write only two numbers about a face, and must draw it again from them. To succeed, he must find out what really matters.</p><p class="ex"><b>Example.</b> 144 pixels go in, 2 numbers stay in the middle, 144 pixels come out.</p></div>
 <p>A VAE has three pieces:</p>
 <ul>
   <li><strong>Encoder</strong> <code>q<sub>φ</sub>(z|x)</code> — takes <code>x</code>, outputs the mean and log-variance of a Gaussian distribution over the latent <code>z</code>.</li>
@@ -135,6 +154,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §3 Latent space -->
 <h2 id="s3">3 · The VAE latent space <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>All these small notes lie on one map. Neighbors look alike. Point at a new place between two pictures, and you get something in between.</p><p class="ex"><b>Example.</b> Walk from a 3 to an 8, and look at the pictures on the way.</p></div>
 <p>What makes a VAE useful as a generative model is the shape of its latent space. Because the KL term in the loss pushes the posterior toward a standard normal prior, the latent space ends up roughly Gaussian — you can sample any <code>z ~ N(0, I)</code> and decode to a plausible <code>x</code>.</p>
 
 <div class="demo">
@@ -153,6 +173,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §4 Reparameterization -->
 <h2 id="s4">4 · The reparameterization trick <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>You cannot compute the slope of throwing dice. So throw the dice outside, and then stretch and move the result. Now the slopes for "stretch" and "move" are easy.</p><p class="ex"><b>Example.</b> μ = 1, σ = 0.5, dice = 2: z = 1 + 0.5 × 2 = 2.</p></div>
 <p>The naive way to sample <code>z</code> from <code>q(z|x) = N(μ, σ²)</code> would be to call <code>random.normal()</code>. But random sampling is not differentiable — you can't backprop through it. The reparameterization trick fixes this by separating the randomness from the parameters:</p>
 <p class="eq-block">z = μ + σ ⊙ ε,   ε ∼ N(0, I)</p>
 <p><code>ε</code> is the only stochastic part; it's drawn once and fixed for that example. Gradients flow cleanly back through <code>μ</code> and <code>σ</code> to update the encoder. In PyTorch:</p>
@@ -162,6 +183,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §5 ELBO -->
 <h2 id="s5">5 · Deriving the ELBO <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The formula looks frightening and says two simple things: the copy should look like the original, and the notes should stay close to the center of the map.</p><p class="ex"><b>Example.</b> Only the first wish: a map full of holes. Too much of the second: all pictures look the same.</p></div>
 <p>We want to maximize <code>log p(x)</code> but cannot compute it directly. Use Jensen's inequality on an expectation under our chosen <code>q(z|x)</code>:</p>
 <pre>log p(x) = log ∫ p(x, z) dz
         = log ∫ q(z|x) · p(x, z) / q(z|x) dz
@@ -177,6 +199,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §6 Failure modes -->
 <h2 id="s6">6 · VAE failure modes <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Two typical problems. Blurry pictures: the model paints the average. Ignored notes: the decoder paints the same picture whatever you write.</p><p class="ex"><b>Example.</b> If the KL value is almost zero, the notes are empty.</p></div>
 <ul>
   <li><strong>Posterior collapse.</strong> The decoder gets so good at ignoring <code>z</code> that the encoder collapses <code>q(z|x)</code> to the prior and stops carrying any input information. Mitigation: KL annealing (start with a small KL coefficient and ramp up), more expressive decoders disabled, or a beta-VAE with explicit weighting.</li>
   <li><strong>Blurry samples.</strong> Maximizing the average reconstruction loss tends to produce "mean" outputs — sharp details get averaged away. Mitigation: use a better likelihood (mixture of logistics, normalizing flow on top), or move to a diffusion model.</li>
@@ -185,6 +208,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §7 DDPM forward -->
 <h2 id="s7">7 · DDPM forward process <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A drop of ink in water, filmed. After 1,000 small steps everything is evenly gray. The good news: with one line you can jump to any moment of the film.</p><p class="ex"><b>Example.</b> 64% of the picture left: 0.8 × picture + 0.6 × noise. (0.8² + 0.6² = 1.)</p></div>
 <p>The forward (noising) process is fixed — no parameters. At each step <code>t</code>, add a tiny bit of Gaussian noise according to a variance schedule <code>β<sub>t</sub></code>:</p>
 <p class="eq-block">q(x<sub>t</sub> | x<sub>t−1</sub>) = N(√(1−β<sub>t</sub>) · x<sub>t−1</sub>, β<sub>t</sub> · I)</p>
 <p>After <code>T</code> steps, <code>x_T</code> is essentially pure noise. A useful closed-form jumps from <code>x_0</code> directly to any <code>x_t</code>:</p>
@@ -210,6 +234,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §8 DDPM reverse -->
 <h2 id="s8">8 · DDPM reverse process <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Play the film backwards. Begin with pure gray, ask the network which noise it sees, remove a little, and ask again.</p><p class="ex"><b>Example.</b> Nobody added noise at the start. The network simply knows, for every cloudy point, in which direction the clean data lie.</p></div>
 <p>The reverse (denoising) process is learned. Starting from <code>x_T ~ N(0, I)</code>, the model iteratively predicts and removes noise:</p>
 <p class="eq-block">p<sub>θ</sub>(x<sub>t−1</sub> | x<sub>t</sub>) = N( μ<sub>θ</sub>(x<sub>t</sub>, t),  Σ )</p>
 <p>where <code>μ<sub>θ</sub></code> is parametrized via a noise-prediction network <code>ε<sub>θ</sub>(x<sub>t</sub>, t)</code>. Each step subtracts a little of the predicted noise; after <code>T</code> steps you have a clean sample.</p>
@@ -230,6 +255,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §9 Simple loss -->
 <h2 id="s9">9 · The simple noise-prediction loss <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A guessing game with a free answer key. You add noise that you know, and the network says which noise it was. The loss is the squared difference.</p><p class="ex"><b>Example.</b> Always guessing "no noise" costs about 1.0. Your model must be better than that.</p></div>
 <p>In principle the DDPM loss is a variational bound similar to the VAE's ELBO. In practice you almost always train with the simple noise-prediction objective from the original DDPM paper:</p>
 <p class="eq-block">L = E<sub>t, x<sub>0</sub>, ε</sub> [ ‖ ε − ε<sub>θ</sub>(√(ᾱ<sub>t</sub>) · x<sub>0</sub> + √(1 − ᾱ<sub>t</sub>) · ε,  t) ‖² ]</p>
 <p>In English: pick a random timestep <code>t</code>, pick a random training example <code>x_0</code>, generate random noise <code>ε</code>, mix them to form <code>x_t</code>, and ask the model to predict the noise. The MSE between predicted and actual noise is the loss. Simple, stable, and remarkably effective.</p>
@@ -243,6 +269,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §10 Sampling speed -->
 <h2 id="s10">10 · Sampling speed: DDPM vs DDIM <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>DDPM climbs down every stair. DDIM guesses where the ground is and jumps several stairs.</p><p class="ex"><b>Example.</b> 1,000 calls against 50 calls: 20 times faster. And DDIM throws no dice on the way, so the same seed gives the same picture.</p></div>
 <p>The original DDPM sampler needs all <code>T</code> denoising steps (usually 1000). That's slow at inference: 1000 forward passes per sample. DDIM (Denoising Diffusion Implicit Models) reparametrizes the reverse process so you can skip steps without retraining — typically reaching comparable quality in 25-50 steps.</p>
 
 <div class="demo">
@@ -267,6 +294,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §11 Conditional -->
 <h2 id="s11">11 · Conditional generation <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Ask the network twice, once with your wish and once without. The difference is the direction of your wish. Go a bit further in that direction.</p><p class="ex"><b>Example.</b> In image tools this is called guidance or CFG. A very high value gives exaggerated, similar pictures.</p></div>
 <p>To generate a particular class (e.g., "cat") instead of unconditional samples, condition the noise-prediction network on a class label <code>c</code>:</p>
 <p class="eq-block">ε<sub>θ</sub>(x<sub>t</sub>, t, c)</p>
 <p>The clever bit (classifier-free guidance) is that at training time you randomly drop the conditioning <code>c</code> with some probability (e.g., 10%), so the model learns both conditional and unconditional behavior. At sampling time, mix them:</p>
@@ -275,6 +303,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §12 GAN architecture -->
 <h2 id="s12">12 · GAN architecture <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>George paints fakes, Anna judges. Every round Anna gets better at finding mistakes and George gets better at avoiding them. At the end Anna can only guess.</p><p class="ex"><b>Example.</b> One round has two steps: train George while Anna stands still, then train Anna while George stands still.</p></div>
 <p>A GAN has two networks playing an adversarial min-max game:</p>
 <ul>
   <li><strong>Generator <code>G(z)</code></strong> maps random noise <code>z ~ N(0, I)</code> to a generated sample.</li>
@@ -288,6 +317,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §13 Mode collapse -->
 <h2 id="s13">13 · Mode collapse <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>George finds one painting that always fools Anna, and paints only this one. High score, no variety.</p><p class="ex"><b>Example.</b> Ask for 100 pictures and count how many are really different.</p></div>
 <p>The most famous GAN failure mode. The generator finds a single sample (or a small cluster) that fools the discriminator and produces it for every input <code>z</code>. Symptom: thousands of nearly-identical generations.</p>
 
 <div class="demo">
@@ -298,6 +328,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §14 GAN stabilization -->
 <h2 id="s14">14 · GAN stabilization: WGAN-GP, spectral norm <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>If Anna is too sure of herself, George learns nothing from "no, no, no". These methods make her answers softer, so that he sees a direction.</p><p class="ex"><b>Example.</b> A good teacher says "closer than yesterday", not only "wrong".</p></div>
 <table class="cmp">
   <tr><th>Stabilizer</th><th>What it does</th><th>Cost</th></tr>
   <tr><td>WGAN-GP</td><td>Replace JS-divergence loss with Wasserstein distance; add a gradient penalty that softly enforces 1-Lipschitz on the critic.</td><td>An extra penalty term in the loss; modest compute overhead.</td></tr>
@@ -308,6 +339,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §15 FID -->
 <h2 id="s15">15 · FID at intuition level <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Do not judge one picture, compare two crowds: real ones and generated ones. Are they in the same place, and equally wide? Small is good.</p><p class="ex"><b>Example.</b> Means 0 and 2, spreads 1 and 1.5: FID = 4 + 0.25 = 4.25. A thief who returns your training pictures gets a perfect 0.</p></div>
 <p>FID compares the distributions of <em>features</em> from a pre-trained Inception-V3 network. Fit a Gaussian to the real feature distribution and another to the generated feature distribution; compute the Fréchet (Wasserstein-2) distance between the two Gaussians:</p>
 <p class="eq-block">FID = ‖μ_r − μ_f‖² + Tr( Σ_r + Σ_f − 2 · (Σ_r · Σ_f)<sup>1/2</sup> )</p>
 
@@ -325,6 +357,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §16 IS -->
 <h2 id="s16">16 · Inception Score <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A tourist who never saw the real thing asks: is each picture clearly something? And are there many different things?</p><p class="ex"><b>Example.</b> Ten classes: the best possible score is 10. Only perfect cats: the score is 1.</p></div>
 <p>Inception Score combines two properties of the generated batch under a pre-trained Inception classifier:</p>
 <p class="eq-block">IS = exp ( E<sub>x</sub> [ KL( p(y|x) ‖ p(y) ) ] )</p>
 <ul>
@@ -335,6 +368,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §17 Trade-off -->
 <h2 id="s17">17 · VAE / DDPM / GAN — the trade-off matrix <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>VAE: fast, a bit blurry, with a useful map. Diffusion: beautiful, slow. GAN: fast, sharp, difficult to train.</p><p class="ex"><b>Example.</b> Stable Diffusion uses two of them: a VAE to make the picture small, and diffusion to paint.</p></div>
 <table class="cmp">
   <tr><th></th><th>VAE</th><th>DDPM</th><th>GAN</th></tr>
   <tr><td>Sample quality</td><td>Often blurry</td><td>Excellent (SOTA on many benchmarks)</td><td>Excellent at small/medium scale; tricky to scale further</td></tr>
@@ -348,6 +382,7 @@ z      = mu + std * eps                 # μ + σ · ε   (differentiable in μ,
 
 <!-- §18 Provenance -->
 <h2 id="s18">18 · Provenance manifests and watermarking <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A signed receipt: this file, made by this model with these settings, and this key vouches for it. Change one pixel and the receipt no longer fits.</p><p class="ex"><b>Example.</b> It proves who signed. It does not prove that the picture is true, harmless or legal.</p></div>
 <p>Shipping a generative model without a provenance story is irresponsible. Two technical pieces, both partial mitigations:</p>
 <h4>Provenance manifest (C2PA-style)</h4>
 <p>A signed metadata blob attached to a generated sample. Verifying the signature lets a downstream consumer establish that a <em>known signer</em> asserted, at a particular time, the generation parameters of that sample. It does <em>not</em> prove that the image is harmless, that downstream copies retain integrity if cropped, or that the absence of a manifest implies the absence of synthesis.</p>
