@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Topic 6 Tutorial — Pre-Training &amp; Fine-Tuning LLMs</title>
 <style>
 * { box-sizing: border-box; }
@@ -78,6 +79,20 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 .tok.sentinel { background: #E8F5E9; color: #1B5E20; border-color: #2E7D32; }
 .method-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
 .method-tabs button { flex: 1; padding: 8px 12px; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
 </style>
 </head>
 <body>
@@ -90,6 +105,8 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 <div class="callout">
   <strong>What you should walk away with.</strong> (1) How MLM, CLM, span-corruption, and contrastive objectives differ as training signals. (2) Tokenizer output (input_ids, attention_mask) and what each tensor does. (3) The Hugging Face Trainer loop end to end. (4) Cross-entropy, F1, ROUGE-L, and perplexity with worked examples. (5) Bootstrap confidence intervals. (6) Catastrophic forgetting and parameter-efficient fine-tuning (LoRA) at a high level. (7) An honest cost-and-quality comparison for fine-tuned-small vs zero-shot-frontier.
 </div>
+
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_6_Big_Idea.html">How do you teach a giant a new job?</a> One question, one thing to play with, about five minutes. The green boxes on this page explain every section in plain words, with a small example.</p></div>
 
 <div class="toc">
   <h3>What's in this tutorial</h3>
@@ -113,6 +130,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §1 Four objectives -->
 <h2 id="s1">1 · Four pre-training objectives <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Nobody labels the whole internet. We hide something in a text and let the model guess. <b>MLM</b>: fill the gap. <b>CLM</b>: what comes next? <b>Span corruption</b>: fill long gaps. <b>Contrastive</b>: find your twin.</p><p class="ex"><b>Example.</b> The game decides the talent: gap fillers become readers, next-word guessers become writers.</p></div>
 <p>The same sentence, corrupted four different ways. Each pattern is the training signal for one family of models.</p>
 
 <div class="demo">
@@ -139,6 +157,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §2 Tokenizer in detail -->
 <h2 id="s2">2 · Tokenizer output, in detail <span class="tag code">code</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The tokenizer gives you two lists: the numbers of the word pieces, and a mask with 1 for real pieces and 0 for filling.</p><p class="ex"><b>Example.</b> Messages of 3 and 5 pieces: the shorter one gets two fillers, and its mask is 1 1 1 0 0.</p></div>
 <p>Every Hugging Face tokenizer call returns a dict-like object with these keys, all PyTorch tensors:</p>
 <ul>
   <li><strong><code>input_ids</code></strong> — the token IDs for each input. Shape <code>(B, T_max)</code>.</li>
@@ -166,6 +185,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §3 Pre-training → fine-tuning -->
 <h2 id="s3">3 · From pre-training to fine-tuning <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The model has been at school for twelve years. You are its first week at work. Keep what it knows and add a few habits.</p><p class="ex"><b>Example.</b> The body has about 66 million weights. A new head for two classes has 1,538.</p></div>
 <p>Pre-training is the expensive part: train a transformer on hundreds of billions of tokens with a self-supervised objective, optimizing all parameters from scratch. Fine-tuning is the cheap part: start from the pre-trained weights, attach a small task-specific head, and continue training on your labeled data.</p>
 <p>The key insight: pre-trained features <em>already work</em> on your task. You just need small, gentle updates to specialize them. That is why fine-tuning uses learning rates like 2e-5 instead of the 1e-3 typical for training from scratch.</p>
 
@@ -180,6 +200,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §4 LR scheduling -->
 <h2 id="s4">4 · Learning-rate schedules: warmup + cosine <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Warm up, because the new head knows nothing yet and shouts. Then drive, then slow down and park.</p><p class="ex"><b>Example.</b> 100 steps with 10 for warm-up: step 5 is half speed, step 10 is full speed, step 100 is zero.</p></div>
 <p>For transformers, a constant learning rate basically never works. The standard schedule is:</p>
 <ol>
   <li><strong>Linear warmup</strong> from 0 to <code>η_max</code> over the first <code>warmup_steps</code> (typically 5-10% of training).</li>
@@ -199,6 +220,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §5 Trainer loop -->
 <h2 id="s5">5 · The Hugging Face Trainer loop <span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>One line in your code, seven steps inside: take a batch, predict, measure, pass the blame, shorten it if needed, step, change the rate.</p><p class="ex"><b>Example.</b> You write this loop yourself in Week 11. After that the Trainer holds no secrets.</p></div>
 <p>The <code>Trainer</code> owns the loop so you don't have to write it. The minimal recipe:</p>
 <pre>from transformers import (AutoTokenizer, AutoModelForSequenceClassification,
                           TrainingArguments, Trainer)
@@ -253,6 +275,7 @@ trainer.save_model("models/spam-classifier-v1")</pre>
 
 <!-- §6 Loss functions -->
 <h2 id="s6">6 · Cross-entropy, focal loss, label smoothing <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Three ways to be strict. <b>Cross-entropy</b> is the normal one. <b>Focal loss</b> ignores easy cases and works on the hard ones. <b>Label smoothing</b> says "be sure, but not 100%".</p><p class="ex"><b>Example.</b> Rare fraud in a sea of normal payments: try focal loss.</p></div>
 <p>For most classification fine-tuning, cross-entropy is what you want. Two variants you should know:</p>
 <ul>
   <li><strong>Label smoothing</strong>. Replace one-hot targets with <code>(1 − ε) · one_hot + ε / C</code>. Discourages the model from being arbitrarily confident; improves calibration. Standard in transformer training (ε ≈ 0.1).</li>
@@ -265,6 +288,7 @@ L_focal      = −(1 − p_y)^γ · log p_y                       # focal
 
 <!-- §7 F1 worked -->
 <h2 id="s7">7 · Precision, recall, F1 — worked <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Precision: can I trust an alarm? Recall: did I catch them all? F1 is one number for both, and it stays near the weaker one.</p><p class="ex"><b>Example.</b> 0.9 and 0.1 have an average of 0.5, but an F1 of only 0.18.</p></div>
 <p>For binary spam classification with TP = 84, FN = 16, FP = 10, TN = 90:</p>
 <pre>precision = TP / (TP + FP) = 84 / (84 + 10) = 84 / 94  = 0.894
 recall    = TP / (TP + FN) = 84 / (84 + 16) = 84 / 100 = 0.840
@@ -284,6 +308,7 @@ F1        = 2 · P · R / (P + R) = 2 · 0.894 · 0.840 / (0.894 + 0.840)
 
 <!-- §8 ROUGE -->
 <h2 id="s8">8 · ROUGE-1 and ROUGE-L <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Compare a summary with a model answer. ROUGE-1 counts common words. ROUGE-L looks for the longest common row of words in the same order.</p><p class="ex"><b>Example.</b> "the cat sat" and "the black cat sat down": the common row is <i>the cat sat</i>, 3 words.</p></div>
 <p>For summarization, ROUGE compares the model's summary against the reference.</p>
 <ul>
   <li><strong>ROUGE-1</strong>: token-level F1 of unigram overlap.</li>
@@ -310,6 +335,7 @@ F1        = 2 · P · R / (P + R) = 2 · 0.894 · 0.840 / (0.894 + 0.840)
 
 <!-- §9 Perplexity -->
 <h2 id="s9">9 · Perplexity <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Between how many words does the model hesitate, on average? 1 is perfect. The size of the vocabulary means pure guessing.</p><p class="ex"><b>Example.</b> Perplexity 20: as unsure as rolling a die with 20 sides.</p></div>
 <p>Perplexity is the exponential of the average per-token negative log-likelihood:</p>
 <p class="eq-block">PPL = exp( − (1/N) · Σᵢ log pᵢ(yᵢ) )</p>
 <p>Interpretation: "the effective vocabulary size the model is uncertain over at each step." A perplexity of 1 means perfect prediction; perplexity equal to <code>V</code> (vocab size) means random guessing. Strong language models on web text typically have perplexity in the 10-30 range.</p>
@@ -324,6 +350,7 @@ F1        = 2 · P · R / (P + R) = 2 · 0.894 · 0.840 / (0.894 + 0.840)
 
 <!-- §10 Bootstrap CI -->
 <h2 id="s10">10 · 95 % bootstrap confidence intervals <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>How much would my score change with another test set? Draw from your own test set again and again, with replacement, and see how the score moves. The middle 95% is your interval.</p><p class="ex"><b>Example.</b> To compare two models, use the same draw for both and look at the difference. If zero is outside, the improvement is real.</p></div>
 <p>A single F1 number from one test set is uncertain. The bootstrap estimates that uncertainty by resampling the test set with replacement many times and recomputing F1 on each resample. The 2.5th and 97.5th percentiles form the 95 % CI.</p>
 
 <div class="demo">
@@ -338,6 +365,7 @@ F1        = 2 · P · R / (P + R) = 2 · 0.894 · 0.840 / (0.894 + 0.840)
 
 <!-- §11 Zero-shot / few-shot / fine-tuned -->
 <h2 id="s11">11 · Zero-shot, few-shot, fine-tuned <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p><b>Zero-shot</b>: only ask. <b>Few-shot</b>: show some examples in the question. <b>Fine-tuned</b>: change the model. Start with the cheapest one.</p><p class="ex"><b>Example.</b> No labels today? Then ask first, and collect labels while you do.</p></div>
 <table class="cmp">
   <tr><th></th><th>Zero-shot</th><th>Few-shot (in-context)</th><th>Fine-tuned</th></tr>
   <tr><td>Examples shown</td><td>0</td><td>2-20 in the prompt</td><td>100s-1000s in training data</td></tr>
@@ -350,6 +378,7 @@ F1        = 2 · P · R / (P + R) = 2 · 0.894 · 0.840 / (0.894 + 0.840)
 
 <!-- §12 Catastrophic forgetting -->
 <h2 id="s12">12 · Catastrophic forgetting <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A student who learns only the new job and forgets school. It happens with large steps, many epochs and narrow data.</p><p class="ex"><b>Example.</b> Test the old skill too, not only the new one.</p></div>
 <p>Fine-tune for too long on a narrow distribution and the model gets better on the target task at the cost of losing general capability:</p>
 
 <div class="demo">
@@ -367,6 +396,7 @@ F1        = 2 · P · R / (P + R) = 2 · 0.894 · 0.840 / (0.894 + 0.840)
 
 <!-- §13 LoRA -->
 <h2 id="s13">13 · LoRA and parameter-efficient fine-tuning <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The book is printed. You do not print it again, you put sticky notes on the pages. LoRA trains only the notes.</p><p class="ex"><b>Example.</b> A matrix of 1,000 × 1,000 has a million weights. Notes with r = 4 have 8,000.</p></div>
 <p>Full fine-tuning updates every weight in a 7-billion-parameter model — feasible only with a lot of GPU memory. Parameter-efficient fine-tuning (PEFT) freezes the original weights and adds a tiny set of trainable parameters elsewhere.</p>
 <p>The most popular flavor is <strong>LoRA</strong> (Low-Rank Adaptation). For a frozen weight matrix <code>W</code> of shape <code>(d, d)</code>, LoRA adds <code>ΔW = B · A</code> with <code>B: (d, r)</code> and <code>A: (r, d)</code> for some small rank <code>r</code> (8, 16, 64). At inference, the forward pass becomes:</p>
 <p class="eq-block">x → x · W + x · B · A    (instead of just x · W)</p>
@@ -374,6 +404,7 @@ F1        = 2 · P · R / (P + R) = 2 · 0.894 · 0.840 / (0.894 + 0.840)
 
 <!-- §14 Cost story -->
 <h2 id="s14">14 · Cost &amp; latency: fine-tuned-small vs frontier-API <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Rent a genius by the question, or pay a specialist every month? Few questions: rent. Many questions: own. Somewhere the two lines cross.</p><p class="ex"><b>Example.</b> $0.001 for each question against $40 a month: they cross at 40,000 questions.</p></div>
 <p>The product-mindset answer to "should we fine-tune or prompt a frontier API?" is a number, not an opinion.</p>
 
 <div class="demo">
@@ -405,304 +436,7 @@ F1        = 2 · P · R / (P + R) = 2 · 0.894 · 0.840 / (0.894 + 0.840)
 
 </div>
 
-<script>
-function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
-
-/* §1 Pre-training objectives */
-(function(){
-  const tokens=['The','quick','brown','fox','jumps','over','the','lazy','dog'];
-  const input=document.getElementById('m-input');
-  const target=document.getElementById('m-target');
-  const explain=document.getElementById('m-explain');
-  const btns=document.querySelectorAll('[data-method]');
-  function setActive(method){btns.forEach(b=>b.classList.toggle('secondary', b.dataset.method!==method));}
-  function render(method){
-    setActive(method);
-    input.innerHTML=''; target.innerHTML='';
-    if(method==='mlm'){
-      explain.innerHTML='<strong>MLM (BERT)</strong> — randomly mask ~15% of tokens; predict the masked tokens given the full bidirectional context. The loss is cross-entropy on masked positions <em>only</em>.';
-      tokens.forEach((t,i)=>{const div=document.createElement('div'); const mask=(i===2||i===7);
-        div.className=mask?'tok masked':'tok'; div.textContent=mask?'[MASK]':t; input.appendChild(div);});
-      const lab=document.createElement('div'); lab.style.color='#555'; lab.style.fontSize='0.85em';
-      lab.textContent='Targets (at masked positions only): brown, lazy'; target.appendChild(lab);
-    } else if(method==='clm'){
-      explain.innerHTML='<strong>CLM (GPT)</strong> — autoregressive next-token prediction with causal attention. Loss is cross-entropy on every position predicting the next token.';
-      tokens.forEach((t,i)=>{const div=document.createElement('div'); div.className=(i<4)?'tok':'tok masked'; div.textContent=t; input.appendChild(div);});
-      const lab=document.createElement('div'); lab.style.color='#555'; lab.style.fontSize='0.85em';
-      lab.textContent='At each position, predict the NEXT token; loss summed across positions.'; target.appendChild(lab);
-    } else if(method==='span'){
-      explain.innerHTML='<strong>Span corruption (T5)</strong> — replace consecutive token spans with sentinel tokens; the encoder–decoder reconstructs the corrupted spans in a single output sequence.';
-      tokens.forEach((t,i)=>{const div=document.createElement('div');
-        if(i===2){div.className='tok sentinel'; div.textContent='<extra_id_0>'; input.appendChild(div); return;}
-        if(i===3) return;
-        if(i===6){div.className='tok sentinel'; div.textContent='<extra_id_1>'; input.appendChild(div); return;}
-        if(i===7) return;
-        div.className='tok'; div.textContent=t; input.appendChild(div);});
-      const lab=document.createElement('div'); lab.style.color='#555'; lab.style.fontSize='0.85em';
-      lab.innerHTML='Target: <code>&lt;extra_id_0&gt; brown fox &lt;extra_id_1&gt; lazy dog &lt;extra_id_2&gt;</code>'; target.appendChild(lab);
-    } else if(method==='contrastive'){
-      explain.innerHTML='<strong>Contrastive (SimCSE)</strong> — apply two independent dropout masks to the same sentence; train so the two views\' embeddings are close, while embeddings of unrelated sentences are far.';
-      tokens.forEach(t=>{const div=document.createElement('div'); div.className='tok'; div.textContent=t; input.appendChild(div);});
-      const lab=document.createElement('div'); lab.style.color='#555'; lab.style.fontSize='0.85em';
-      lab.innerHTML='+ view A (dropout mask 1) and + view B (dropout mask 2) are PULLED together; embeddings of OTHER sentences in the batch are PUSHED away.';
-      target.appendChild(lab);
-    }
-  }
-  btns.forEach(b=>b.onclick=()=>render(b.dataset.method));
-  render('mlm');
-})();
-
-/* §2 Tokenizer */
-(function(){
-  const max=document.getElementById('tk-max'), pad=document.getElementById('tk-pad'), trunc=document.getElementById('tk-trunc');
-  const out=document.getElementById('tk-out');
-  const sentences = ['"This is spam!"', '"Hi mom, I made it home."', '"Click here for a prize, prize, prize, prize, prize!"'];
-  function tokenize(s){
-    // simulated: word-level
-    const wp = s.replace(/[!"',]/g,' $& ').split(/\s+/).filter(Boolean);
-    // map to fake ids
-    return wp.map((w,i) => 100 + (w.charCodeAt(0) * 7 + i) % 800);
-  }
-  function up(){
-    const T=+max.value, doPad=(pad.value==='true'), doTrunc=(trunc.value==='true');
-    let rows=[];
-    sentences.forEach(s=>{
-      let ids=tokenize(s);
-      if(doTrunc && ids.length>T) ids=ids.slice(0, T);
-      const real=ids.length;
-      const mask = ids.map(()=>1);
-      if(doPad){ while(ids.length<T){ids.push(0); mask.push(0);} }
-      rows.push({s, ids, mask, real});
-    });
-    let text = `# tokenizer(sentences, padding=${doPad}, truncation=${doTrunc}, max_length=${T}, return_tensors="pt")\n\n`;
-    rows.forEach((r,i)=>{
-      text += `[${i}] ${r.s}\n`;
-      text += `    input_ids       : [${r.ids.join(', ')}]\n`;
-      text += `    attention_mask  : [${r.mask.join(', ')}]\n`;
-      text += `    real tokens     : ${r.real} of ${r.ids.length}\n\n`;
-    });
-    out.textContent = text.trimEnd();
-  }
-  [max,pad,trunc].forEach(e=>{e.oninput=up; e.onchange=up;}); up();
-})();
-
-/* §4 LR schedule */
-(function(){
-  const c=document.getElementById('sch-canvas'), ctx=c.getContext('2d');
-  const lrIn=document.getElementById('sch-lr'), wIn=document.getElementById('sch-warm'), tIn=document.getElementById('sch-total');
-  const out=document.getElementById('sch-readout');
-  function lr(step, max, warm, total){
-    if(step < warm) return max * step / warm;
-    return 0.5 * max * (1 + Math.cos(Math.PI * (step - warm) / Math.max(1, total - warm)));
-  }
-  function draw(){
-    const W=c.width, H=c.height; ctx.clearRect(0,0,W,H);
-    const m=+lrIn.value, w=+wIn.value, t=+tIn.value;
-    const px=s=>40+s/t*(W-60), py=v=>H-30-v/(m*1.1)*(H-50);
-    ctx.strokeStyle='#CFD7DF';
-    ctx.beginPath(); ctx.moveTo(40, py(0)); ctx.lineTo(W-20, py(0)); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(40, 20); ctx.lineTo(40, H-30); ctx.stroke();
-    ctx.fillStyle='#555'; ctx.font='11px sans-serif';
-    [0, 0.25, 0.5, 0.75, 1.0].forEach(f=>{const v=m*f; ctx.fillText(v.toExponential(1), 4, py(v)+3);});
-    ctx.fillText('step', W-30, H-12);
-    // warmup region
-    ctx.fillStyle='rgba(249,168,37,0.15)';
-    ctx.fillRect(40, 20, w/t*(W-60), H-50);
-    ctx.fillStyle='#F9A825'; ctx.font='11px sans-serif';
-    ctx.fillText('warmup', 50, 36);
-    // curve
-    ctx.strokeStyle='#1F4E79'; ctx.lineWidth=2.5; ctx.beginPath();
-    for(let s=0;s<=t;s+=Math.max(1,Math.floor(t/200))){(s===0?ctx.moveTo:ctx.lineTo).call(ctx, px(s), py(lr(s,m,w,t)));}
-    ctx.stroke();
-    out.textContent = `η_max = ${m.toExponential(1)}, warmup = ${w}, total = ${t}`;
-  }
-  lrIn.oninput=draw; wIn.oninput=draw; tIn.oninput=draw; draw();
-})();
-
-/* §7 F1 */
-(function(){
-  const ids=['f1-tp','f1-fn','f1-fp','f1-tn']; const out=document.getElementById('f1-out');
-  function up(){
-    const [TP,FN,FP,TN]=ids.map(i=>Math.max(0,+document.getElementById(i).value||0));
-    const total=TP+FN+FP+TN;
-    if(total===0){out.textContent='—'; return;}
-    const P=TP/Math.max(1,TP+FP), R=TP/Math.max(1,TP+FN);
-    const F1=2*P*R/Math.max(1e-9,P+R);
-    out.textContent =
-`precision = TP / (TP + FP) = ${TP} / (${TP} + ${FP}) = ${TP} / ${TP+FP} = ${P.toFixed(4)}
-recall    = TP / (TP + FN) = ${TP} / (${TP} + ${FN}) = ${TP} / ${TP+FN} = ${R.toFixed(4)}
-F1        = 2 · P · R / (P + R)
-          = 2 · ${P.toFixed(3)} · ${R.toFixed(3)} / (${P.toFixed(3)} + ${R.toFixed(3)})
-          = ${F1.toFixed(4)}`;
-  }
-  ids.forEach(i=>document.getElementById(i).oninput=up); up();
-})();
-
-/* §8 ROUGE */
-(function(){
-  const cI=document.getElementById('r-cand'), rI=document.getElementById('r-ref'); const out=document.getElementById('r-out');
-  function tokens(s){return s.toLowerCase().split(/\s+/).filter(Boolean);}
-  function rouge1(c, r){
-    // F1 of unigram overlap
-    const cs=new Set(c), rs=new Set(r);
-    let overlap=0; for(const t of c) if(rs.has(t)) overlap++;
-    const P = overlap/Math.max(1,c.length), R = overlap/Math.max(1,r.length);
-    const F = 2*P*R/Math.max(1e-9, P+R);
-    return {P, R, F, overlap};
-  }
-  function lcs(a, b){
-    const m=a.length, n=b.length;
-    const dp=Array.from({length:m+1}, ()=>new Array(n+1).fill(0));
-    for(let i=1;i<=m;i++) for(let j=1;j<=n;j++){
-      if(a[i-1]===b[j-1]) dp[i][j]=dp[i-1][j-1]+1;
-      else dp[i][j]=Math.max(dp[i-1][j], dp[i][j-1]);
-    }
-    return dp[m][n];
-  }
-  function rougeL(c, r){
-    const L=lcs(c,r);
-    const P=L/Math.max(1,c.length), R=L/Math.max(1,r.length);
-    const F=2*P*R/Math.max(1e-9, P+R);
-    return {P, R, F, L};
-  }
-  function up(){
-    const c=tokens(cI.value), r=tokens(rI.value);
-    const r1=rouge1(c, r), rl=rougeL(c, r);
-    out.textContent =
-`candidate tokens : [${c.join(', ')}] (n = ${c.length})
-reference tokens : [${r.join(', ')}] (n = ${r.length})
-
-ROUGE-1 (unigram F1):
-  overlap = ${r1.overlap}
-  P = ${r1.overlap} / ${c.length} = ${r1.P.toFixed(3)}
-  R = ${r1.overlap} / ${r.length} = ${r1.R.toFixed(3)}
-  F = ${r1.F.toFixed(3)}
-
-ROUGE-L (LCS-based F1):
-  longest common subsequence length = ${rl.L}
-  P = ${rl.L} / ${c.length} = ${rl.P.toFixed(3)}
-  R = ${rl.L} / ${r.length} = ${rl.R.toFixed(3)}
-  F = ${rl.F.toFixed(3)}`;
-  }
-  cI.oninput=up; rI.oninput=up; up();
-})();
-
-/* §10 Bootstrap CI */
-(function(){
-  const c=document.getElementById('boot-canvas'), ctx=c.getContext('2d');
-  const stepBtn=document.getElementById('boot-step'), resetBtn=document.getElementById('boot-reset');
-  const out=document.getElementById('boot-readout');
-  const samples=[];
-  function rng(){return Math.random()*2-1;}
-  function draw1(){return 0.83 + 0.04 * (rng()+rng())/2;}
-  function step(){for(let i=0;i<50;i++) samples.push(draw1()); draw();}
-  function reset(){samples.length=0; draw();}
-  function quantile(arr, q){const s=arr.slice().sort((a,b)=>a-b); const i=q*(s.length-1);
-    const lo=Math.floor(i), hi=Math.ceil(i); return s[lo]+(s[hi]-s[lo])*(i-lo);}
-  function draw(){
-    const W=c.width, H=c.height; ctx.clearRect(0,0,W,H);
-    const xmin=0.7, xmax=0.95;
-    const px=v=>40+(v-xmin)/(xmax-xmin)*(W-60), py=h=>H-30-h;
-    ctx.strokeStyle='#CFD7DF';
-    ctx.beginPath(); ctx.moveTo(40, py(0)); ctx.lineTo(W-20, py(0)); ctx.stroke();
-    ctx.fillStyle='#555'; ctx.font='11px sans-serif';
-    [0.70,0.75,0.80,0.85,0.90,0.95].forEach(v=>{ctx.fillText(v.toFixed(2), px(v)-12, H-10);
-      ctx.beginPath(); ctx.moveTo(px(v), py(0)); ctx.lineTo(px(v), py(0)+4); ctx.strokeStyle='#888'; ctx.stroke();});
-    if(samples.length===0){ctx.fillStyle='#888'; ctx.font='13px sans-serif';
-      ctx.fillText('Click "Resample" to start.', W/2-80, H/2); out.textContent='—'; return;}
-    const bins=40, counts=new Array(bins).fill(0);
-    for(const s of samples){const b=Math.max(0, Math.min(bins-1, Math.floor((s-xmin)/(xmax-xmin)*bins))); counts[b]++;}
-    const max=Math.max(...counts); const bw=(W-60)/bins;
-    for(let b=0;b<bins;b++){const h=counts[b]/max*(H-60); ctx.fillStyle='#1F4E79';
-      ctx.fillRect(40+b*bw, py(h), bw-1, h);}
-    const lo=quantile(samples,0.025), hi=quantile(samples,0.975), med=quantile(samples,0.5);
-    ctx.strokeStyle='#C00000'; ctx.lineWidth=2;
-    ctx.beginPath(); ctx.moveTo(px(lo),20); ctx.lineTo(px(lo),H-30); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(px(hi),20); ctx.lineTo(px(hi),H-30); ctx.stroke();
-    ctx.strokeStyle='#1B7340';
-    ctx.beginPath(); ctx.moveTo(px(med),20); ctx.lineTo(px(med),H-30); ctx.stroke();
-    ctx.fillStyle='#C00000'; ctx.font='bold 11px sans-serif';
-    ctx.fillText('2.5%', px(lo)-14, 16); ctx.fillText('97.5%', px(hi)-14, 16);
-    ctx.fillStyle='#1B7340'; ctx.fillText('median', px(med)-18, 32);
-    out.textContent = `n = ${samples.length} resamples · median F1 = ${med.toFixed(3)} · 95% CI = [${lo.toFixed(3)}, ${hi.toFixed(3)}]`;
-  }
-  stepBtn.onclick=step; resetBtn.onclick=reset; draw();
-})();
-
-/* §12 Catastrophic forgetting */
-(function(){
-  const c=document.getElementById('ftcanvas'), ctx=c.getContext('2d');
-  const inp=document.getElementById('ft-effort'); const out=document.getElementById('ft-readout');
-  function targetMetric(e){return 0.55 + 0.4 * (1 - Math.exp(-e/2.0));}
-  function generalMetric(e){return Math.max(0.5, 0.78 - Math.max(0, (e-4)) * 0.018);}
-  function zeroShot(){return 0.62;}
-  function draw(){
-    const W=c.width, H=c.height; ctx.clearRect(0,0,W,H);
-    const xmin=0, xmax=20, ymin=0.5, ymax=1.0;
-    const px=e=>50+e/(xmax-xmin)*(W-80);
-    const py=m=>H-35-(m-ymin)/(ymax-ymin)*(H-60);
-    ctx.strokeStyle='#CFD7DF';
-    ctx.beginPath(); ctx.moveTo(50, py(ymin)); ctx.lineTo(W-20, py(ymin)); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(50, 20); ctx.lineTo(50, py(ymin)); ctx.stroke();
-    ctx.fillStyle='#555'; ctx.font='11px sans-serif';
-    [0.5,0.6,0.7,0.8,0.9,1.0].forEach(y=>ctx.fillText(y.toFixed(1), 20, py(y)+3));
-    [0,5,10,15,20].forEach(e=>ctx.fillText('e='+e, px(e)-12, H-12));
-    ctx.strokeStyle='#888'; ctx.setLineDash([5,4]); ctx.lineWidth=1.5;
-    ctx.beginPath(); ctx.moveTo(50, py(zeroShot())); ctx.lineTo(W-20, py(zeroShot())); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle='#555'; ctx.font='11px sans-serif';
-    ctx.fillText('zero-shot baseline ≈ '+zeroShot().toFixed(2), W-200, py(zeroShot())-6);
-    ctx.strokeStyle='#1F4E79'; ctx.lineWidth=2.5; ctx.beginPath();
-    for(let e=0;e<=20;e+=0.2)(e===0?ctx.moveTo:ctx.lineTo).call(ctx, px(e), py(targetMetric(e))); ctx.stroke();
-    ctx.strokeStyle='#C00000'; ctx.lineWidth=2.5; ctx.beginPath();
-    for(let e=0;e<=20;e+=0.2)(e===0?ctx.moveTo:ctx.lineTo).call(ctx, px(e), py(generalMetric(e))); ctx.stroke();
-    const e=+inp.value;
-    ctx.fillStyle='#1F4E79'; ctx.beginPath(); ctx.arc(px(e), py(targetMetric(e)), 6, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle='#C00000'; ctx.beginPath(); ctx.arc(px(e), py(generalMetric(e)), 6, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle='#1F4E79'; ctx.font='bold 12px sans-serif';
-    ctx.fillText('Fine-tuned model on TARGET task', 60, 30);
-    ctx.fillStyle='#C00000';
-    ctx.fillText('Same model on GENERAL benchmarks (catastrophic forgetting after ~5 epochs)', 60, 48);
-    out.textContent = `epoch ${e}: target = ${targetMetric(e).toFixed(3)}, general = ${generalMetric(e).toFixed(3)}, zero-shot baseline = ${zeroShot().toFixed(2)}`;
-  }
-  inp.oninput=draw; draw();
-})();
-
-/* §14 Cost story */
-(function(){
-  const c=document.getElementById('ccanvas'), ctx=c.getContext('2d');
-  const ids=['c-ftcost','c-intoks','c-rendercost','c-fp95','c-dp95'];
-  const out=document.getElementById('c-readout');
-  function up(){
-    const [costPerK, intoks, render, fp95, dp95] = ids.map(i=>+document.getElementById(i).value);
-    const reqs = 1e6;
-    const tokens = reqs * (intoks + 50);  // assume 50-token output
-    const frontierCost = tokens / 1000 * costPerK;
-    const fineTunedCost = render;          // flat free-tier cost
-    const W=c.width, H=c.height; ctx.clearRect(0,0,W,H);
-    // bar chart
-    function bar(x, y, w, h, color, label, value){
-      ctx.fillStyle=color; ctx.fillRect(x, y, w, h);
-      ctx.fillStyle='#555'; ctx.font='12px sans-serif';
-      ctx.fillText(label, x, y-6); ctx.fillText(value, x, y+h+18);
-    }
-    const max = Math.max(frontierCost, fineTunedCost, 50);
-    const scale=(H-100)/Math.log10(1+max);
-    const hF = Math.log10(1+frontierCost) * scale;
-    const hL = Math.log10(1+fineTunedCost) * scale;
-    bar(80, H-50-hF, 120, hF, '#C00000', 'Frontier-API ($/mo)', '$' + frontierCost.toLocaleString(undefined, {maximumFractionDigits:0}));
-    bar(280, H-50-hL, 120, hL, '#1F4E79', 'Fine-tuned + Render ($/mo)', '$' + fineTunedCost.toLocaleString(undefined, {maximumFractionDigits:0}));
-    // latency comparison
-    const hLatF = fp95 / 5;
-    const hLatD = dp95 / 5;
-    bar(520, H-50-hLatF, 120, hLatF, '#C00000', 'Frontier p95 (ms)', fp95+' ms');
-    bar(700, H-50-hLatD, 120, hLatD, '#1F4E79', 'Fine-tuned p95 (ms)', dp95+' ms');
-    ctx.fillStyle='#555'; ctx.font='11px sans-serif';
-    ctx.fillText('1M predictions / month  ·  log-scale cost axis  ·  linear latency axis', 80, 20);
-    out.textContent = `frontier: $${frontierCost.toFixed(0)}/mo, ${fp95}ms p95  ·  fine-tuned: $${fineTunedCost.toFixed(0)}/mo, ${dp95}ms p95`;
-  }
-  ids.forEach(i=>document.getElementById(i).oninput=up); up();
-})();
-</script>
+<script src="Tutorial_Topic_6_Pre_Training_and_Fine_Tuning_LLMs.js"></script>
+<script src="Demo_Topic_6_Objectives.js"></script>
 </body>
 </html>
