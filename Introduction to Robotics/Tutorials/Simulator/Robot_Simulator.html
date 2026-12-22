@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Topic 1 to 8 · Robot Simulator</title>
+<!-- A browser simulator for the Waveshare JETANK: real Python (Pyodide) runs jetank_lab.py, Three.js replays what the robot did.
+     Grew out of the "AIT Robot Simulator (web)" prototype. Created by Isac Artzi -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css">
+<style>
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:#faf8f4;color:#1d2b33;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;color-scheme:light}
+header{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:10px 16px;background:#1f4e5f;color:#fff}
+header label{display:flex;gap:8px;align-items:center;min-width:0;flex:0 1 430px}header select{flex:1;min-width:0;width:100%}header h1{font-size:19px;margin:0 auto 0 0}select,button{font:inherit;font-size:15px;padding:7px 13px;border-radius:8px;border:1px solid #1f4e5f;background:#fff;color:#1f4e5f;cursor:pointer;max-width:100%}
+button.go{background:#c2571a;border-color:#c2571a;color:#fff;font-weight:600}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #e0a070}
+#status{font-size:14px;min-width:150px}main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px}
+section{min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}#view{position:relative;flex:1 1 56%;min-height:240px;border:1px solid #ddd6ca;border-radius:10px;overflow:hidden;background:#e9eef0}
+#view canvas{display:block;width:100%;height:100%}#cam{position:absolute;right:10px;top:10px;width:180px;height:180px;border:3px solid #fff;border-radius:8px;box-shadow:0 1px 6px #0004;pointer-events:none}
+#camlabel{position:absolute;right:16px;top:14px;color:#fff;font-size:13px;text-shadow:0 0 3px #000}#clock{position:absolute;left:12px;top:8px;font:600 15px Menlo,Consolas,monospace;background:#ffffffc8;padding:3px 8px;border-radius:6px}
+#play{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#play input{flex:1;min-width:120px;accent-color:#c2571a}
+#edit{flex:1;min-height:200px;border:1px solid #ddd6ca;border-radius:10px;overflow:hidden;background:#fff}#edit .CodeMirror{height:100%;font:14px/1.45 Menlo,Consolas,monospace}
+#out{flex:1 1 44%;min-height:130px;margin:0;overflow:auto;background:#fff;border:1px solid #ddd6ca;border-radius:10px;padding:10px 12px;font:14px/1.45 Menlo,Consolas,monospace;white-space:pre-wrap}
+#out .err{color:#a02020}#out .ok{color:#23693f}#files{display:flex;gap:8px;flex-wrap:wrap;font-size:14px}#files a{color:#a5450f}#files img{max-width:100%;border:1px solid #ddd6ca;border-radius:8px;display:block;margin-top:4px;background:#fff}
+#files figure{margin:0;max-width:420px}.tip{font-size:14px;color:#4d5a61;margin:0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);overflow:auto}body{height:auto}#view{flex:none;height:340px}#edit{flex:none;height:420px}#out{flex:none;height:260px}#cam{width:120px;height:120px}}
+</style></head><body>
+<header><h1>Robot Simulator</h1><span id="status" role="status">Loading Python…</span>
+<label>Program <select id="prog"></select></label><button id="run" class="go" disabled>▶ Run</button><button id="reset" title="Load the original program again">Start over</button><button id="save">Download .py</button></header>
+<main><section><div id="view"><canvas id="c" aria-label="The simulated robot in its room"></canvas><div id="cam"></div><div id="camlabel">robot camera</div><div id="clock">0.0 s</div></div>
+<div id="play"><button id="pp">⏸ Pause</button><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Time"><select id="speed" aria-label="Replay speed"><option value="1">1x</option><option value="2">2x</option><option value="5">5x</option></select><select id="which" aria-label="Which run"></select></div>
+<pre id="out" aria-live="polite"></pre></section>
+<section><p class="tip">Change the program, press Run (or Ctrl/Cmd + Enter), and watch. Drag the room to look around, scroll to zoom. Your changes are kept in this browser. The same file runs on your laptop and on the real robot.</p><div id="edit"></div><div id="files"></div></section></main>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.js"></script><script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.0/full/pyodide.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+const $=i=>document.getElementById(i);
+const FREE=`# Free drive: try anything.
+import jetank_lab as jl
+
+bot = jl.connect(world=[jl.thing("ball", 150, 120, color="red"),
+                        jl.thing("chair", 190, 60),
+                        jl.thing("shoe", 90, 40)])
+bot.forward(0.5)
+bot.wait(3)
+bot.turn(45)
+bot.wave(2)
+
+picture = bot.frame()
+ball = jl.biggest_blob(jl.color_mask(picture, "red"))
+print("I see a red ball:", ball)
+print("Distance: %.0f cm" % jl.distance_from_width(7.0, ball["width"]) if ball else "No ball here.")
+bot.stop()
+`;
+const ACTS=/*ACTS*/[["w01_tue_meet_the_robot.py", "Week 1 Tue: Meet the robot: sense, think, act"], ["w01_thu_first_safe_move.py", "Week 1 Thu: First safe move: every start needs a stop"], ["w02_tue_move_the_arm.py", "Week 2 Tue: Move the arm, and find out where it cannot go"], ["w02_thu_system_check.py", "Week 2 Thu: Ready or not: write the system check"], ["w03_tue_how_fast_is_point_four.py", "Week 3 Tue: How fast is 0.4? Calibrate your robot"], ["w03_thu_quarter_turn.py", "Week 3 Thu: A quarter turn, and a robot that pulls to one side"], ["w04_tue_where_am_i.py", "Week 4 Tue: Where am I? Follow the robot with pencil and paper"], ["w04_thu_run_the_route.py", "Week 4 Thu: Run the route, then measure the miss"], ["w05_tue_a_picture_is_numbers.py", "Week 5 Tue: A picture is a table of numbers"], ["w05_thu_how_far_is_it.py", "Week 5 Thu: How far is it? One camera, one formula"], ["w06_tue_noisy_numbers.py", "Week 6 Tue: Noisy numbers: do not believe one measurement"], ["w06_thu_see_it_then_move.py", "Week 6 Thu: See it, then move: a robot with states"], ["w07_tue_rules_or_examples.py", "Week 7 Tue: Rules or examples? Two ways to know a chair"], ["w07_thu_test_it_honestly.py", "Week 7 Thu: Test it honestly: training, testing, and who gets confused with whom"], ["w08_tue_follow_the_shoe.py", "Week 8 Tue: Follow the shoe: the farther away, the harder you push"], ["w08_thu_who_is_in_charge.py", "Week 8 Thu: Who is in charge? Wall, chair and shoe at the same time"], ["w09_tue_a_color_is_an_angle.py", "Week 9 Tue: A color is an angle"], ["w09_thu_traffic_light_robot.py", "Week 9 Thu: The traffic light robot"], ["w10_tue_are_you_sure.py", "Week 10 Tue: Are you sure? A robot that asks for a second look"], ["w10_thu_faster_loop.py", "Week 10 Thu: Faster: how many times per second does your robot think?"], ["w11_tue_build_a_dataset.py", "Week 11 Tue: Build a dataset that you can trust"], ["w11_thu_teach_it_a_circle.py", "Week 11 Thu: Teach it a circle: training is rolling downhill"], ["w12_tue_three_shapes.py", "Week 12 Tue: Three shapes, and an honest report card"], ["w12_thu_shape_dance.py", "Week 12 Thu: The shape dance: your model moves the robot"], ["w13_tue_read_the_black_box.py", "Week 13 Tue: Read the black box"], ["w13_thu_break_it_on_purpose.py", "Week 13 Thu: Break it on purpose: find a bug in four tests"], ["w14_tue_one_change_at_a_time.py", "Week 14 Tue: One change at a time: better, or just lucky?"], ["w14_thu_hand_chair_shoe.py", "Week 14 Thu: Hand, chair, shoe: three things, one robot"], ["w15_tue_dress_rehearsal.py", "Week 15 Tue: The dress rehearsal: go or no go"], ["w15_thu_who_does_it_fail.py", "Week 15 Thu: Should it? Find out who your robot fails"]]/*END*/;
+// ---------- editor
+const ed=CodeMirror($("edit"),{lineNumbers:true,mode:"python",indentUnit:4,value:FREE,extraKeys:{"Ctrl-Enter":()=>run(),"Cmd-Enter":()=>run(),Tab:c=>c.somethingSelected()?c.indentSelection("add"):c.replaceSelection("    ")}});
+const store={get(k){try{return localStorage.getItem("jetank:"+k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem("jetank:"+k):localStorage.setItem("jetank:"+k,v)}catch(e){}}};
+$("prog").innerHTML='<option value="free">Free drive</option>'+ACTS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join("");
+let current="free",original=FREE;
+async function load(name,fresh){current=name;let t=FREE;if(name!="free"){try{const r=await fetch("../inclass/"+name,{cache:"no-cache"});if(!r.ok)throw 0;t=await r.text()}catch(e){say("Could not load "+name+". Check your connection and choose it again.\n","err");return}}
+original=t;const mine=fresh?null:store.get(name);ed.setValue(mine||t);if(fresh)store.set(name,null);$("prog").value=name}
+ed.on("change",()=>{if(ed.getValue()!=original)store.set(current,ed.getValue())});
+$("prog").onchange=()=>load($("prog").value);
+let sure=0;$("reset").onclick=()=>{if(!sure){sure=1;$("reset").textContent="Really? Click again";setTimeout(()=>{sure=0;$("reset").textContent="Start over"},3000)}else{sure=0;$("reset").textContent="Start over";load(current,true)}};
+$("save").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ed.getValue()],{type:"text/x-python"}));a.download=current=="free"?"free_drive.py":current;a.click()};
+function say(t,c){const s=document.createElement("span");if(c)s.className=c;s.textContent=t;$("out").appendChild(s);$("out").scrollTop=1e9}
+// ---------- room and robot (three units = cm, x right, z = -y)
+const ren=new THREE.WebGLRenderer({canvas:$("c"),antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.autoClear=false;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xe3e9eb);
+const cam=new THREE.PerspectiveCamera(42,1,1,2000);cam.position.set(120,150,112);const orb=new OrbitControls(cam,$("c"));orb.target.set(120,0,-85);orb.maxPolarAngle=1.5;
+const eye=new THREE.PerspectiveCamera(70,1,1,800);
+scene.add(new THREE.HemisphereLight(0xffffff,0x999999,2.3));const sun=new THREE.DirectionalLight(0xffffff,1.3);sun.position.set(60,200,80);scene.add(sun);
+const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.8,...o}),box=(w,h,d,m,x=0,y=0,z=0,p=scene)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);p.add(b);return b};
+{const f=new THREE.Mesh(new THREE.PlaneGeometry(240,180),mat(0x96969a));f.rotation.x=-Math.PI/2;f.position.set(120,0,-90);scene.add(f);
+const g=new THREE.GridHelper(240,8,0x7f7f84,0x88888c);g.position.set(120,.1,-120);g.scale.z=1;const lines=[];for(let x=30;x<240;x+=30)lines.push(x,.15,0,x,.15,-180);for(let y=30;y<180;y+=30)lines.push(0,.15,-y,240,.15,-y);
+scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position",new THREE.Float32BufferAttribute(lines,3)),new THREE.LineBasicMaterial({color:0x85858a})));
+const W=mat(0xcecdd2,{side:THREE.FrontSide}),T=new THREE.MeshBasicMaterial({color:0x235fc8});
+for(const [w,x,z,r] of [[240,120,-180,0],[240,120,0,Math.PI],[180,0,-90,Math.PI/2],[180,240,-90,-Math.PI/2]])for(const [h,y,m,o] of [[40,20,W,0],[4,2,T,.2]]){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.position.set(x+Math.sin(r)*o,y,z+Math.cos(r)*o);p.rotation.y=r;scene.add(p)}}
+const bot=new THREE.Group();scene.add(bot);const dark=mat(0x26292d),metal=mat(0x9aa4ab,{metalness:.5,roughness:.4}),orange=mat(0xc2571a),green=mat(0x1f6f4a);
+for(const s of [-1,1]){box(20,5,4,dark,0,3,s*7.3,bot);for(const x of [-8,8]){const w=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,4.1,20),metal);w.rotation.x=Math.PI/2;w.position.set(x,3,s*7.3);bot.add(w)}}
+box(17,3,10,metal,0,5.4,0,bot);box(10,2,9,green,-3,8,0,bot);box(6,2.4,6,dark,-3,10,0,bot);
+const pan=new THREE.Group();pan.position.set(4,7,0);bot.add(pan);box(5,4,5,dark,0,1.5,0,pan);
+const link=(l,m)=>{const g=new THREE.Group();box(l,1.5,2.4,m,l/2,0,0,g);const j=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,3.4,18),dark);j.rotation.x=Math.PI/2;g.add(j);return g};
+const L1=link(9,orange),L2=link(16,orange);L1.position.set(0,5,0);pan.add(L1);L2.position.set(9,0,0);L1.add(L2);const fa=box(3.4,1,.7,metal,17.4,0,1,L2),fb=box(3.4,1,.7,metal,17.4,0,-1,L2);
+const head=new THREE.Group();head.position.set(8.4,10,0);bot.add(head);box(2,3,4,dark,0,0,0,head);const lens=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,20),mat(0x3a6ea5));lens.rotation.z=Math.PI/2;lens.position.x=1.3;head.add(lens);
+let things=[],trail=null,trace=[],T0=0,playing=true,runs=[];
+function ik(x,y){const A=90,B=160,c=Math.max(-1,Math.min(1,(x*x+y*y-A*A-B*B)/(2*A*B))),e=-Math.acos(c);return[Math.atan2(y,x)-Math.atan2(B*Math.sin(e),A+B*Math.cos(e)),e]}
+function pose(p){bot.position.set(p.x,0,-p.y);bot.rotation.y=p.h*Math.PI/180;const[s,e]=ik(p.ax,p.ay);L1.rotation.z=s;L2.rotation.z=e;fa.position.z=.5+1.4*p.g;fb.position.z=-.5-1.4*p.g;head.rotation.z=p.tilt*Math.PI/180;
+for(const t of things)t.visible=false;for(const[i,x,y]of p.o){const t=things[i];if(t){t.visible=true;t.position.set(x,t.userData.y,-y)}}$("clock").textContent=p.t.toFixed(1)+" s"}
+function mix(a,b,k){let d=((b.h-a.h+540)%360)-180;const m=n=>a[n]+(b[n]-a[n])*k;return{t:m("t"),x:m("x"),y:m("y"),h:a.h+d*k,ax:m("ax"),ay:m("ay"),g:m("g"),tilt:m("tilt"),o:a.o}}
+function at(t){let i=0,j=trace.length-1;while(i<j){const m=(i+j+1)>>1;trace[m].t<=t?i=m:j=m-1}const a=trace[i],b=trace[Math.min(i+1,trace.length-1)];return mix(a,b,b.t>a.t?Math.min(1,(t-a.t)/(b.t-a.t)):0)}
+function choose(k){const r=runs[k];things.forEach(t=>scene.remove(t));things=r.things.map(o=>{const tex=new THREE.TextureLoader().load(o.img);tex.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,alphaTest:.4}));s.scale.set(o.w,o.h,1);s.userData.y=o.base+o.h/2;scene.add(s);return s});
+trace=r.trace;if(trail)scene.remove(trail);trail=new THREE.Line(new THREE.BufferGeometry().setFromPoints(trace.map(p=>new THREE.Vector3(p.x,.6,-p.y))),new THREE.LineBasicMaterial({color:0xc2571a}));scene.add(trail);T0=0;playing=true;$("pp").textContent="⏸ Pause"}
+$("which").onchange=()=>choose(+$("which").value);$("pp").onclick=()=>{if(!trace.length)return;const end=trace[trace.length-1].t;if(!playing&&T0>=end)T0=0;playing=!playing;$("pp").textContent=playing?"⏸ Pause":"▶ Play"};
+$("seek").oninput=()=>{if(trace.length){playing=false;$("pp").textContent="▶ Play";T0=$("seek").value*trace[trace.length-1].t}};
+const HOME={t:0,x:40,y:90,h:0,ax:100,ay:0,g:1,tilt:0,o:[]};let last=performance.now();
+function draw(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(trace.length){const end=trace[trace.length-1].t;if(playing){T0+=dt*$("speed").value;if(T0>=end){T0=end;playing=false;$("pp").textContent="▶ Play again"}$("seek").value=end?T0/end:0}pose(at(T0))}else pose(HOME);
+const v=$("view"),w=v.clientWidth,h=v.clientHeight,c=$("c");if(c.dataset.s!=w+"x"+h){c.dataset.s=w+"x"+h;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+orb.update();ren.setViewport(0,0,w,h);ren.setScissorTest(false);ren.clear();ren.render(scene,cam);
+const n=$("cam").offsetWidth-6,x=w-n-13,y=h-n-13;head.getWorldPosition(eye.position);const a=bot.rotation.y,tl=head.rotation.z;eye.position.x=bot.position.x+10*Math.cos(a);eye.position.z=bot.position.z-10*Math.sin(a);eye.position.y=10;eye.lookAt(eye.position.x+Math.cos(a)*Math.cos(tl),10+Math.sin(tl),eye.position.z-Math.sin(a)*Math.cos(tl));
+bot.visible=false;if(trail)trail.visible=false;ren.setScissorTest(true);ren.setScissor(x,y,n,n);ren.setViewport(x,y,n,n);ren.clear();ren.render(scene,eye);bot.visible=true;if(trail)trail.visible=true;ren.setScissorTest(false);requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+// ---------- python
+let py=null;
+const HARNESS=`
+import sys, os, io, json, base64, time, traceback
+import jetank_lab as jl
+def _run(src, name):
+    jl._LIVE.clear()
+    t0 = time.time()
+    before = {f: os.path.getmtime(f) for r, _, fs in os.walk(".") for f in [os.path.join(r, x) for x in fs]}
+    ok = True
+    try:
+        exec(compile(src, name, "exec"), {"__name__": "__main__"})
+    except SystemExit:
+        pass
+    except BaseException:
+        ok = False
+        e = traceback.format_exc().split("\\n")
+        cut = next((i for i, l in enumerate(e) if name in l), 1)
+        print("\\n".join(e[:1] + e[cut:]), file=sys.stderr)
+    runs = []
+    for b in jl._LIVE:
+        if len(b.trace) < 3:
+            continue
+        b._note()
+        th = []
+        for o in b.things:
+            im = b._sprite(o)
+            f = io.BytesIO(); im.save(f, "PNG")
+            th.append({"w": o["w"], "h": o["w"] * im.size[1] / im.size[0], "base": o["base"], "img": "data:image/png;base64," + base64.b64encode(f.getvalue()).decode()})
+        runs.append({"trace": b.trace, "things": th, "seconds": round(b.now(), 1)})
+    files = []
+    for r, _, fs in os.walk("."):
+        for x in sorted(fs):
+            p = os.path.join(r, x)
+            if x.endswith((".png", ".csv", ".txt", ".json", ".npz")) and (p not in before or os.path.getmtime(p) != before[p]):
+                files.append([p[2:], base64.b64encode(open(p, "rb").read()).decode()])
+    return json.dumps({"ok": ok, "runs": runs[-12:], "files": files[:30]})
+`;
+async function boot(){try{py=await loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.27.0/full/"});$("status").textContent="Loading numpy…";await py.loadPackage(["numpy","pillow","matplotlib"]);
+const lib=await (await fetch("../inclass/jetank_lab.py",{cache:"no-cache"})).text();py.FS.writeFile("jetank_lab.py",lib);py.setStdout({batched:m=>say(m+"\n",/^\[ OK \]/.test(m)?"ok":"")});py.setStderr({batched:m=>say(m+"\n","err")});await py.runPythonAsync(HARNESS);$("status").textContent="Ready";$("run").disabled=false;window.simReady=true}
+catch(e){$("status").textContent="Python did not load";say("Python could not be loaded. Check your internet connection, then reload this page.\n"+e+"\n","err")}}
+async function run(){if(!py||$("run").disabled)return;$("run").disabled=true;$("out").textContent="";$("files").innerHTML="";$("status").textContent="Running…";await new Promise(r=>setTimeout(r,60));
+let r;try{r=JSON.parse(py.globals.get("_run")(ed.getValue(),current=="free"?"free_drive.py":current))}catch(e){say(e+"\n","err");r={runs:[],files:[]}}
+$("status").textContent=r.ok?"Ready":"Stopped with an error";$("run").disabled=false;runs=r.runs;
+$("which").innerHTML=runs.map((q,i)=>`<option value="${i}">run ${i+1} (${q.seconds} s)</option>`).join("");$("which").style.display=runs.length>1?"":"none";
+if(runs.length){let k=runs.length-1;$("which").value=k;choose(k)}
+for(const[n,d]of r.files){const u=`data:${n.endsWith("png")?"image/png":"application/octet-stream"};base64,${d}`,f=document.createElement(n.endsWith("png")&&!n.includes("/")?"figure":"span");const a=document.createElement("a");a.href=u;a.download=n.split("/").pop();a.textContent="⬇ "+n;f.appendChild(a);if(f.tagName=="FIGURE"){const i=new Image;i.src=u;i.alt=n;f.appendChild(i)}$("files").appendChild(f)}window.lastRun=r}
+$("run").onclick=run;$("which").style.display="none";
+const want=new URLSearchParams(location.search).get("program");load(want&&ACTS.some(a=>a[0]==want)?want:"free");boot();
+</script></body></html>
