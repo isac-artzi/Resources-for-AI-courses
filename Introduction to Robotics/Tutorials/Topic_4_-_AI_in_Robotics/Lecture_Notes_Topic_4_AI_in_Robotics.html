@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 4 Lecture Notes · Artificial Intelligence in Robotics</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+       margin: 0; background: #F7F9FC; color: #1A1A1A; line-height: 1.6; }
+.container { max-width: 980px; margin: 24px auto 48px; background: white;
+             padding: 32px 48px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 8px; }
+.brand { color: #888; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; }
+h1 { color: #1F4E79; font-size: 1.9em; border-bottom: 3px solid #1F4E79;
+     padding-bottom: 10px; margin: 6px 0 8px; }
+.subtitle { color: #555; font-style: italic; margin-bottom: 24px; }
+h2 { color: #1F4E79; font-size: 1.35em; margin-top: 40px;
+     border-bottom: 1px solid #D0D8E0; padding-bottom: 4px; }
+h3 { color: #333; font-size: 1.12em; margin-top: 24px; }
+h4 { color: #555; font-size: 1.0em; margin-top: 18px; }
+p { margin: 12px 0; }
+ul, ol { margin: 12px 0; padding-left: 26px; }
+li { margin: 6px 0; }
+code, .code { font-family: "SF Mono", "Consolas", "Monaco", monospace;
+       background: #F2F4F7; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+pre { background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+      overflow-x: auto; border-left: 4px solid #1F4E79;
+      font-family: "SF Mono", "Consolas", "Monaco", monospace; font-size: 0.9em; }
+pre code { background: transparent; padding: 0; }
+.callout { background: #EAF1F8; border-left: 4px solid #1F4E79;
+           padding: 14px 18px; margin: 16px 0; border-radius: 4px; }
+.callout strong { color: #1F4E79; }
+.warn { background: #FFF8E1; border-left: 4px solid #F9A825; padding: 12px 16px;
+        margin: 14px 0; border-radius: 4px; font-size: 0.93em; }
+.demo { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+        padding: 22px; margin: 22px 0; }
+.demo h3 { margin-top: 0; color: #1F4E79; }
+.controls { display: flex; gap: 14px; align-items: flex-end;
+            flex-wrap: wrap; margin: 12px 0 16px; }
+.control { display: flex; flex-direction: column; gap: 4px; font-size: 0.88em; }
+.control label { color: #555; }
+.control input[type="range"] { width: 180px; }
+.control input[type="number"] { width: 80px; padding: 4px 8px;
+            border: 1px solid #CFD7DF; border-radius: 4px; font-family: inherit; }
+.control select { padding: 5px 8px; border: 1px solid #CFD7DF; border-radius: 4px;
+                  font-family: inherit; }
+.readout { background: white; border: 1px solid #E0E5EB; padding: 10px 14px;
+           border-radius: 6px; font-family: "SF Mono", Consolas, monospace;
+           font-size: 0.88em; min-width: 220px; }
+button { background: #1F4E79; color: white; border: 0; padding: 8px 16px;
+         border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.93em; }
+button:hover { background: #2D5C8C; }
+button.secondary { background: #E0E5EB; color: #1A1A1A; }
+button.secondary:hover { background: #CFD7DF; }
+canvas { background: white; border: 1px solid #E0E5EB; border-radius: 4px; display: block; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.col { flex: 1; min-width: 280px; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+      background: #F2F4F7; padding: 4px 8px; border-radius: 4px; }
+.eq-block { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+            background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+            text-align: center; margin: 14px 0; display: block; }
+.nav { display: flex; justify-content: space-between; margin-top: 40px;
+       padding-top: 16px; border-top: 1px solid #E0E5EB; font-size: 0.9em; color: #555; }
+.nav a { color: #1F4E79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.kv { display: grid; grid-template-columns: max-content auto;
+      column-gap: 14px; row-gap: 4px; margin: 8px 0; }
+.kv div:nth-child(odd) { color: #555; }
+.kv div:nth-child(even) { font-family: "SF Mono", Consolas, monospace; }
+.toc { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+       padding: 16px 22px; margin-bottom: 28px; font-size: 0.92em; }
+.toc h3 { margin: 0 0 8px; color: #1F4E79; font-size: 1.0em; }
+.toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 24px; }
+.toc a { color: #1F4E79; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.tag { display: inline-block; padding: 2px 8px; background: #E0E5EB;
+       border-radius: 12px; font-size: 0.75em; color: #555;
+       text-transform: uppercase; letter-spacing: 0.04em; margin-left: 8px; }
+.tag.interactive { background: #E1F0EA; color: #1B5E20; }
+.tag.code { background: #F2F4F7; color: #555; }
+.tag.math { background: #FCE8EE; color: #6E1414; }
+table.cmp { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 0.92em; }
+table.cmp th, table.cmp td { border: 1px solid #E0E5EB; padding: 8px 12px; text-align: left; }
+table.cmp th { background: #F2F4F7; color: #1F4E79; }
+.metric-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.9em; }
+.metric-bar .bar { flex: 1; height: 14px; background: #E0E5EB; border-radius: 4px; overflow: hidden; }
+.metric-bar .bar > div { height: 100%; background: #1F4E79; }
+.metric-bar .label { width: 90px; color: #555; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+.metric-bar .value { width: 60px; text-align: right; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
+
+.demo .controls{gap:14px 26px}.demo .control{min-width:210px}.demo .control input[type=range]{width:210px;accent-color:#1F4E79}.demo .readout{margin-top:12px;font-family:inherit;font-size:.96em}.tag.concept,.tag.practice,.tag.hardware,.tag.safety,.tag.ethics{background:#FFF1E0;color:#7a4a10}@media(max-width:640px){.demo{padding:14px}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="brand">Introduction to Robotics · Lecture notes · Topic 4 of 8</div>
+<h1>Topic 4: Artificial Intelligence in Robotics</h1>
+<p class="subtitle">Rules and examples, honest tests, a controller that follows, and a referee that keeps everybody safe.</p>
+<div class="callout"><strong>Why this topic?</strong> In Topic 3 your robot saw 'something red'. But a wall, a chair and a shoe need three different reactions. For this the robot must know <strong>what</strong> it sees. Now AI enters, and you will see that it is one part of the robot, not the whole robot.</div>
+<div class="callout"><strong>After this topic you can</strong><ul><li>Explain machine learning with features, labels, training and testing</li><li>Test a model honestly, and read a confusion matrix</li><li>Follow a moving object smoothly with P control</li><li>Combine several behaviors with a clear order of priority</li></ul></div>
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_4_Big_Idea.html">Who finds the rule: you, or the data?</a> One question, one thing to play with, about five minutes. Every section below starts with a green box in plain words.</p></div>
+<div class="toc"><h3>In these notes</h3><ol><li><a href="#s1">AI, machine learning, robotics: three words, one picture</a></li><li><a href="#s2">Rules, or examples?</a></li><li><a href="#s3">Learning from the nearest neighbor</a></li><li><a href="#s4">The honest test</a></li><li><a href="#s5">The confusion matrix</a></li><li><a href="#s6">From a prediction to a movement</a></li><li><a href="#s7">P control, and why more is not better</a></li><li><a href="#s8">Behaviors and a referee</a></li><li><a href="#s9">When the model is wrong</a></li></ol></div>
+<h2 id="s1">1 · AI, machine learning, robotics: three words, one picture <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Robotics builds machines that act in the world. AI builds programs that decide well. Machine learning is the part of AI that learns from examples. They overlap, but none of them contains the others.</p><p class="ex"><b>Example.</b> A welding arm that repeats one movement is a robot without AI. A chess program is AI without a robot. A vacuum cleaner that learns your floor is both.</p></div>
+<table class="cmp"><tr><th></th><th>Decides with fixed rules</th><th>Learned from data</th></tr><tr><td>No body</td><td>tax software, thermostat app</td><td>spam filter, translation</td></tr><tr><td>With a body</td><td>welding arm, elevator</td><td>robot that sorts waste, self-driving car</td></tr></table>
+<p>Turing avoided the question 'what is thinking?'. He asked: can you tell from the answers whether you talk to a person or a machine? For robots there is a harder test: does it do the right thing in a room that it has never seen?</p>
+<h2 id="s2">2 · Rules, or examples? <span class="tag concept">concept</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A rule is quick to write and easy to explain, but it breaks when the world changes. Examples need work, but the computer finds limits that you would never guess.</p><p class="ex"><b>Example.</b> Explain in words how your grandmother's face differs from others. You cannot. But a child learns it from examples.</p></div>
+<p><strong>Use a rule when</strong> you can write it in one sentence and check it: 'stop if the wall is closer than 20 cm'. Safety rules are always rules.</p>
+<p><strong>Use learning when</strong> you recognize it but cannot describe it: a chair, a voice, a tired driver.</p>
+<p>A good robot uses both. In our project the model says <em>what</em> it sees, and simple rules say <em>what happens then</em>.</p>
+<div class="demo"><h3>Demo · Your rule</h3><p>Blue squares are chairs, orange dots are shoes. Move the limit. When the two groups come closer, no single limit is perfect.</p><div id="d2"></div></div>
+<h2 id="s3">3 · Learning from the nearest neighbor <span class="tag math">math</span><span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The simplest learner has no formula. It keeps all examples and copies the answer of the most similar one.</p><p class="ex"><b>Example.</b> You do not know a mushroom. You open the book, find the most similar photo, and read the name. And you hope that the book is good.</p></div>
+<pre><code>distances = np.linalg.norm(np.array(examples) - new, axis=1)
+answer    = labels[np.argmin(distances)]</code></pre>
+<p>The words that you need for every AI course:</p>
+<ul><li><strong>Feature:</strong> a number that describes the object. Here width / height, and how full the box is</li><li><strong>Label:</strong> the right answer, given by a person</li><li><strong>Example:</strong> features and label together</li><li><strong>Training:</strong> in this method only 'store the examples'</li><li><strong>Prediction:</strong> the answer for something new</li></ul>
+<p>It is slow with a million examples, and one wrong label makes trouble. Topic 6 shows a learner that keeps only a small table of weights.</p>
+<h2 id="s4">4 · The honest test <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A student who knows the exam questions gets 100 percent. That says nothing. Keep some examples hidden, and test only with those.</p><p class="ex"><b>Example.</b> You can recite the solutions of the practice exam. Can you solve a new problem?</p></div>
+<pre><code>70 percent of the pictures: training      the model may look at them
+30 percent of the pictures: test          the model never sees them before the test</code></pre>
+<p>If the training result is much better than the test result, the model learned the pictures by heart. This is called <strong>overfitting</strong>.</p>
+<p>For robots there is a second, harder question: do the test pictures look like tomorrow? If all pictures come from one lamp on one afternoon, a hidden picture of the same afternoon is not a new situation. Take the test pictures on another day.</p>
+<h2 id="s5">5 · The confusion matrix <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A table: the row says what it was, the column says what the robot said. Everything on the diagonal is right. Everything else is a story.</p><p class="ex"><b>Example.</b> A teacher does not only count mistakes. She sees that you always confuse 'their' and 'there', and gives you the right exercise.</p></div>
+<p><strong>Recall</strong> looks along a row: of all real hands, how many did it find? <strong>Precision</strong> looks down a column: when it says hand, how often is it true?</p>
+<p>Which one is important depends on the damage. Overlooking a hand is bad: you need high recall. Stopping a factory line for nothing is expensive: you need high precision.</p>
+<div class="demo"><h3>Demo · Move the confidence limit</h3><p>The robot says 'hand' when its confidence is above your limit. Watch how one kind of mistake turns into the other kind.</p><div id="d5"></div></div>
+<h2 id="s6">6 · From a prediction to a movement <span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The model says shoe. The camera says where it is, and how far. Two small formulas turn this into two numbers for the tracks.</p><p class="ex"><b>Example.</b> You walk behind a friend in a crowd. You do not compute anything, but you turn toward her, and you walk faster when she gets away.</p></div>
+<pre><code>error = (blob["cx"] - 112) / 112               # -1 left ... +1 right
+speed = clamp(0.012 * (distance - 30), -0.25, 0.30)
+left, right = speed + KP * error, speed - KP * error</code></pre>
+<p>The first line looks at the position, the second at the distance, the third mixes both. Nothing in here is artificial intelligence, and still it looks clever. Much of what people call 'smart' in a robot is a good controller.</p>
+<h2 id="s7">7 · P control, and why more is not better <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Small error, small correction. Large error, large correction. But if you correct too strongly, you jump over the target and must come back, again and again.</p><p class="ex"><b>Example.</b> The shower is cold. You turn the handle far to hot. Nothing happens, then it burns. You turn it far back. The delay makes you swing.</p></div>
+<p>Between seeing and moving there is always a delay. With a small KP the robot has changed only a little before the next picture. With a large KP it has already gone too far.</p>
+<p>There is a second effect that you will see in your data: the robot wants to keep 30 cm, but it follows at 50 cm. P control needs an error to push. No error, no push. The 'I' in PID control repairs this, by adding up the error over time.</p>
+<div class="demo"><h3>Demo · Turn toward the shoe</h3><p>The shoe is 40 degrees to the left. The robot corrects after every picture. Find the KP that is quick and does not swing.</p><div id="d7"></div></div>
+<h2 id="s8">8 · Behaviors and a referee <span class="tag concept">concept</span><span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Do not write one giant if. Write small behaviors that know nothing about each other, and one list that says who is more important.</p><p class="ex"><b>Example.</b> At home: eating, homework, fire alarm. Nobody discusses the order when the alarm rings.</p></div>
+<pre><code>PRIORITY = [wall_stop, chair_back, shoe_follow, cruise]
+
+def referee(facts):
+    for behavior in PRIORITY:
+        command = behavior(facts)
+        if command is not None:
+            return behavior.__name__, command</code></pre>
+<p>Brooks called this idea <strong>subsumption</strong>. The advantages are practical:</p>
+<ul><li>You can test every behavior alone, with invented facts and without a robot</li><li>You can add a new behavior without breaking an old one</li><li>The log shows who was in charge at every moment, and your video explains itself</li></ul>
+<p><strong>React early.</strong> The assignment says 10 cm. At 8 cm per second and three pictures per second the robot drives almost 3 cm between two looks. So the program reacts at 13 cm to be safe at 10.</p>
+<h2 id="s9">9 · When the model is wrong <span class="tag practice">practice</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>It will be wrong. The question is what the robot does then. Good programs check three things: where, what, and how sure.</p><p class="ex"><b>Example.</b> 'I think it is a hand, 51 percent.' A careful person would look again before shaking it.</p></div>
+<table class="cmp"><tr><th>What you see</th><th>Probable cause</th><th>What to try</th></tr><tr><td>Always the same answer</td><td>one class has many more pictures, or a wrong label</td><td>count your labels</td></tr><tr><td>Good on the laptop, bad on the robot</td><td>other light, other background</td><td>take training pictures with the robot</td></tr><tr><td>Changes its mind all the time</td><td>confidence near 50 percent</td><td>a limit for confidence, several equal answers</td></tr><tr><td>Names an object that is not there</td><td>shadow or tape taken for an object</td><td>look at the mask, not at the result</td></tr><tr><td>Right name, wrong movement</td><td>the referee, not the model</td><td>read the log: who was in charge?</td></tr></table>
+<p><strong>Print the picture first.</strong> In most cases one look at the mask explains more than an hour of thinking about the model.</p>
+<h2>Use it in class</h2><p>These notes prepare the activities. The same files run in the <a href="../Simulator/Robot_Simulator.html">browser simulator</a>, on your laptop, and on the robot.</p><table class='cmp'><tr><th>When</th><th>Activity</th><th>Files</th></tr><tr><td>Week 7 Tuesday</td><td>Rules or examples? Two ways to know a chair</td><td><a href="../Simulator/Robot_Simulator.html?program=w07_tue_rules_or_examples.py">open in the simulator</a> · <a href="../inclass/w07_tue_rules_or_examples.py" download>download</a></td></tr><tr><td>Week 7 Thursday</td><td>Test it honestly: training, testing, and who gets confused with whom</td><td><a href="../Simulator/Robot_Simulator.html?program=w07_thu_test_it_honestly.py">open in the simulator</a> · <a href="../inclass/w07_thu_test_it_honestly.py" download>download</a></td></tr><tr><td>Week 8 Tuesday</td><td>Follow the shoe: the farther away, the harder you push</td><td><a href="../Simulator/Robot_Simulator.html?program=w08_tue_follow_the_shoe.py">open in the simulator</a> · <a href="../inclass/w08_tue_follow_the_shoe.py" download>download</a></td></tr><tr><td>Week 8 Thursday</td><td>Who is in charge? Wall, chair and shoe at the same time</td><td><a href="../Simulator/Robot_Simulator.html?program=w08_thu_who_is_in_charge.py">open in the simulator</a> · <a href="../inclass/w08_thu_who_is_in_charge.py" download>download</a></td></tr></table>
+<p>The complete example project of this topic is <a href="https://github.com/isac-artzi/Resources-for-AI-courses/tree/main/Introduction%20to%20Robotics/Project%20Templates/Topic_4_mind-the-chair">Mind the Chair</a>: stop at the wall, back away from a chair at 10 cm, follow a shoe slowly.</p>
+<div class="callout"><strong>A question about responsibility.</strong> Your robot follows a shoe. In the shoe is a person who perhaps does not know that a machine follows. When is following a help, and when is it surveillance? Write down one rule that your robot should respect.</div>
+<div class="nav"><a href="../Topic_3_-_Sensors/Lecture_Notes_Topic_3_Sensors.html">← Topic 3</a><a href="Exercises_Topic_4_AI_in_Robotics.html">Practice exercises →</a></div></div>
+<script src="../assets/demo.js"></script>
+<script>
+demo("d2",[["t", "limit for width / height", 0.4, 2.2, 0.02, 0.9], ["o", "how similar the groups are", 0, 0.75, 0.05, 0.2]],300,(v,g,W,H)=>{const r=g.rng(4);let ok=0;const X=q=>40+(q-.2)*(W-80)/2.2;for(let i=0;i<60;i++){const s=i%2,x=(s?1.55-v.o*.55:.75+v.o*.3)+g.gauss(r)*.14*(1+v.o),y=60+r()*(H-110),said=x>v.t?1:0;ok+=said==s;s?g.dot(X(x),y,6,"#c2571a"):g.rect(X(x)-5,y-5,11,11,"#1F4E79");if(said!=s)g.ringline(X(x),y,11,"#C00000",2.5)}g.line(X(v.t),20,X(v.t),H-30,"#2E7D4F",3);g.text("chair",X(v.t)-60,36,"#1F4E79");g.text("shoe",X(v.t)+16,36,"#c2571a");return `Your rule is right for <b>${ok} of 60</b> objects. Red circles are mistakes.`});
+demo("d5",[["t", "limit for 'hand' (%)", 5, 95, 1, 50]],270,(v,g,W,H)=>{const r=g.rng(9);let tp=0,fn=0,fp=0,tn=0;for(let i=0;i<200;i++){const h=i%2,p=Math.max(0,Math.min(1,(h?.66:.34)+g.gauss(r)*.17)),s=p*100>v.t;h?(s?tp++:fn++):(s?fp++:tn++);g.dot(40+p*(W*.52-60),(h?70:150)+r()*46,4,h?"#1F4E79":"#c2571a")}const x=40+v.t/100*(W*.52-60);g.line(x,40,x,H-40,"#2E7D4F",3);g.text("real hands",40,60,"#1F4E79");g.text("other things",40,142,"#c2571a");
+const X=W*.58,c=78;[[tp,"found hand"],[fn,"MISSED hand"],[fp,"false alarm"],[tn,"rightly ignored"]].forEach(([n,l],i)=>{const a=X+(i%2)*(c+66),b=50+(i>>1)*(c+16);g.rect(a,b,c+58,c+6,i==0||i==3?"#E1F0EA":"#FDECEA");g.text(n,a+14,b+40,"#1A1A1A",28);g.text(l,a+14,b+66,"#555",13)});return `Recall <b>${(100*tp/(tp+fn)).toFixed(0)}%</b> of the hands are found. Precision <b>${tp+fp?(100*tp/(tp+fp)).toFixed(0):0}%</b> of the alarms are real.`});
+demo("d7",[["k", "KP", 0.05, 3, 0.05, 0.5], ["d", "delay between two pictures (s)", 0.05, 0.5, 0.05, 0.15]],300,(v,g,W,H)=>{let a=40;const p=[[0,a]];let t=0;while(t<5){const e=Math.max(-1,Math.min(1,a/35));a-=e*v.k*45*2/16*57.3*v.d;a=Math.max(-90,Math.min(90,a));t+=v.d;p.push([t,a])}const X=q=>40+q*(W-60)/5,Y=q=>H/2-q*(H/2-20)/90;g.line(40,Y(0),W-20,Y(0),"#2E7D4F",2,[6,5]);p.forEach((q,i)=>{if(i)g.line(X(p[i-1][0]),Y(p[i-1][1]),X(q[0]),Y(q[1]),"#c2571a",2.5);g.dot(X(q[0]),Y(q[1]),3.5,"#c2571a")});const last=p.slice(-6).map(q=>Math.abs(q[1]));const sw=Math.max(...last);return `At the end the robot looks <b>${sw.toFixed(1)}°</b> away from the shoe. `+(sw>12?"<b>It swings.</b> Too strong for this delay.":sw>3?"Not there yet. Too lazy.":"Good: it arrives and stays calm.")});
+</script>
+</body>
+</html>
