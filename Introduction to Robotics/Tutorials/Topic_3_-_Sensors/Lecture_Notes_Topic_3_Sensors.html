@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 3 Lecture Notes · Sensors: From Light to Numbers to Action</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+       margin: 0; background: #F7F9FC; color: #1A1A1A; line-height: 1.6; }
+.container { max-width: 980px; margin: 24px auto 48px; background: white;
+             padding: 32px 48px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 8px; }
+.brand { color: #888; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; }
+h1 { color: #1F4E79; font-size: 1.9em; border-bottom: 3px solid #1F4E79;
+     padding-bottom: 10px; margin: 6px 0 8px; }
+.subtitle { color: #555; font-style: italic; margin-bottom: 24px; }
+h2 { color: #1F4E79; font-size: 1.35em; margin-top: 40px;
+     border-bottom: 1px solid #D0D8E0; padding-bottom: 4px; }
+h3 { color: #333; font-size: 1.12em; margin-top: 24px; }
+h4 { color: #555; font-size: 1.0em; margin-top: 18px; }
+p { margin: 12px 0; }
+ul, ol { margin: 12px 0; padding-left: 26px; }
+li { margin: 6px 0; }
+code, .code { font-family: "SF Mono", "Consolas", "Monaco", monospace;
+       background: #F2F4F7; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+pre { background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+      overflow-x: auto; border-left: 4px solid #1F4E79;
+      font-family: "SF Mono", "Consolas", "Monaco", monospace; font-size: 0.9em; }
+pre code { background: transparent; padding: 0; }
+.callout { background: #EAF1F8; border-left: 4px solid #1F4E79;
+           padding: 14px 18px; margin: 16px 0; border-radius: 4px; }
+.callout strong { color: #1F4E79; }
+.warn { background: #FFF8E1; border-left: 4px solid #F9A825; padding: 12px 16px;
+        margin: 14px 0; border-radius: 4px; font-size: 0.93em; }
+.demo { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+        padding: 22px; margin: 22px 0; }
+.demo h3 { margin-top: 0; color: #1F4E79; }
+.controls { display: flex; gap: 14px; align-items: flex-end;
+            flex-wrap: wrap; margin: 12px 0 16px; }
+.control { display: flex; flex-direction: column; gap: 4px; font-size: 0.88em; }
+.control label { color: #555; }
+.control input[type="range"] { width: 180px; }
+.control input[type="number"] { width: 80px; padding: 4px 8px;
+            border: 1px solid #CFD7DF; border-radius: 4px; font-family: inherit; }
+.control select { padding: 5px 8px; border: 1px solid #CFD7DF; border-radius: 4px;
+                  font-family: inherit; }
+.readout { background: white; border: 1px solid #E0E5EB; padding: 10px 14px;
+           border-radius: 6px; font-family: "SF Mono", Consolas, monospace;
+           font-size: 0.88em; min-width: 220px; }
+button { background: #1F4E79; color: white; border: 0; padding: 8px 16px;
+         border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.93em; }
+button:hover { background: #2D5C8C; }
+button.secondary { background: #E0E5EB; color: #1A1A1A; }
+button.secondary:hover { background: #CFD7DF; }
+canvas { background: white; border: 1px solid #E0E5EB; border-radius: 4px; display: block; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.col { flex: 1; min-width: 280px; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+      background: #F2F4F7; padding: 4px 8px; border-radius: 4px; }
+.eq-block { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+            background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+            text-align: center; margin: 14px 0; display: block; }
+.nav { display: flex; justify-content: space-between; margin-top: 40px;
+       padding-top: 16px; border-top: 1px solid #E0E5EB; font-size: 0.9em; color: #555; }
+.nav a { color: #1F4E79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.kv { display: grid; grid-template-columns: max-content auto;
+      column-gap: 14px; row-gap: 4px; margin: 8px 0; }
+.kv div:nth-child(odd) { color: #555; }
+.kv div:nth-child(even) { font-family: "SF Mono", Consolas, monospace; }
+.toc { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+       padding: 16px 22px; margin-bottom: 28px; font-size: 0.92em; }
+.toc h3 { margin: 0 0 8px; color: #1F4E79; font-size: 1.0em; }
+.toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 24px; }
+.toc a { color: #1F4E79; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.tag { display: inline-block; padding: 2px 8px; background: #E0E5EB;
+       border-radius: 12px; font-size: 0.75em; color: #555;
+       text-transform: uppercase; letter-spacing: 0.04em; margin-left: 8px; }
+.tag.interactive { background: #E1F0EA; color: #1B5E20; }
+.tag.code { background: #F2F4F7; color: #555; }
+.tag.math { background: #FCE8EE; color: #6E1414; }
+table.cmp { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 0.92em; }
+table.cmp th, table.cmp td { border: 1px solid #E0E5EB; padding: 8px 12px; text-align: left; }
+table.cmp th { background: #F2F4F7; color: #1F4E79; }
+.metric-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.9em; }
+.metric-bar .bar { flex: 1; height: 14px; background: #E0E5EB; border-radius: 4px; overflow: hidden; }
+.metric-bar .bar > div { height: 100%; background: #1F4E79; }
+.metric-bar .label { width: 90px; color: #555; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+.metric-bar .value { width: 60px; text-align: right; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
+
+.demo .controls{gap:14px 26px}.demo .control{min-width:210px}.demo .control input[type=range]{width:210px;accent-color:#1F4E79}.demo .readout{margin-top:12px;font-family:inherit;font-size:.96em}.tag.concept,.tag.practice,.tag.hardware,.tag.safety,.tag.ethics{background:#FFF1E0;color:#7a4a10}@media(max-width:640px){.demo{padding:14px}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="brand">Introduction to Robotics · Lecture notes · Topic 3 of 8</div>
+<h1>Topic 3: Sensors: From Light to Numbers to Action</h1>
+<p class="subtitle">A picture is a table, a camera is a ruler, every sensor lies a little, and states make a robot calm.</p>
+<div class="callout"><strong>Why this topic?</strong> In Topic 2 the robot drove with closed eyes, and its error grew. Now it opens its eye. A sensor is the difference between a machine that repeats and a machine that reacts.</div>
+<div class="callout"><strong>After this topic you can</strong><ul><li>Read a camera picture as a table of numbers, and cut out what you need</li><li>Measure a distance with one camera</li><li>Remove noise and ghosts from a sensor</li><li>Write a robot with states that reacts once, at the right moment</li></ul></div>
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_3_Big_Idea.html">How can one eye measure a distance?</a> One question, one thing to play with, about five minutes. Every section below starts with a green box in plain words.</p></div>
+<div class="toc"><h3>In these notes</h3><ol><li><a href="#s1">Two kinds of sensors</a></li><li><a href="#s2">A picture is a table of numbers</a></li><li><a href="#s3">How a camera makes a picture</a></li><li><a href="#s4">Distance from one picture</a></li><li><a href="#s5">Every sensor lies a little</a></li><li><a href="#s6">Filters: calm, but not slow</a></li><li><a href="#s7">From seeing to moving: thresholds and states</a></li><li><a href="#s8">The log: the memory of your robot</a></li></ol></div>
+<h2 id="s1">1 · Two kinds of sensors <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Some sensors look inside: battery, joint angle, wheel turns. Others look outside: camera, distance, touch. A robot needs both, as you need balance and eyes.</p><p class="ex"><b>Example.</b> You know where your hand is with closed eyes. That is an inner sensor. You see the cup: that is an outer one.</p></div>
+<table class="cmp"><tr><th>Sensor</th><th>Measures</th><th>Strong at</th><th>Weak at</th></tr><tr><td>Ultrasonic (HC-SR04)</td><td>time of an echo</td><td>cheap, works in the dark</td><td>soft and slanted surfaces</td></tr><tr><td>Laser distance (lidar, time of flight)</td><td>time or phase of light</td><td>precise, fast</td><td>glass, bright sun</td></tr><tr><td>Camera</td><td>light in a million directions</td><td>color, shape, text, faces</td><td>darkness, needs much thinking</td></tr><tr><td>Bumper</td><td>contact</td><td>very reliable</td><td>it is already too late</td></tr><tr><td>IMU</td><td>acceleration and rotation</td><td>fast movements</td><td>slow drift</td></tr></table>
+<p>The videos of this week show an ultrasonic sensor. Our JETANK does not have one. We do everything with the camera. The logic of your program stays the same: one function returns a distance in cm. If somebody adds a laser sensor next year, only this one function changes.</p>
+<h2 id="s2">2 · A picture is a table of numbers <span class="tag code">code</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>For Python a picture is an array with rows, columns and three colors. To find something, you ask a question to every number.</p><p class="ex"><b>Example.</b> A paint-by-numbers book is a picture as a table. The computer has only the numbers, never the picture.</p></div>
+<pre><code>picture = bot.frame()                      # shape (224, 224, 3)
+r, g, b = picture[112, 112]                # the pixel in the middle
+middle  = picture[62:162, 62:162]          # cut out a square
+red     = (picture[:, :, 0] &gt; 120) &amp; (picture[:, :, 1] &lt; 90) &amp; (picture[:, :, 2] &lt; 90)</code></pre>
+<p>The last line asks 50,176 pixels the same question and answers with a table of True and False. Such a table is called a <strong>mask</strong>. The number of True values is <code>red.sum()</code>.</p>
+<p>Two traps: row 0 is at the <strong>top</strong>, so rows grow downward. And the real camera delivers blue, green, red. Our library turns it around for you.</p>
+<div class="demo"><h3>Demo · A mask with one limit</h3><p>On the left a tiny picture with 14 x 10 pixels and the brightness of each one. On the right the mask: which pixels are darker than your limit?</p><div id="d2"></div></div>
+<h2 id="s3">3 · How a camera makes a picture <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Light goes through a small opening and draws a picture on the chip. Twice as far away means half as large in the picture.</p><p class="ex"><b>Example.</b> Close one eye and hide the moon behind your thumb. Your thumb is not larger than the moon. It is only nearer.</p></div>
+<p>The <strong>focal length</strong> tells how strongly the camera enlarges. We measure it in pixels, because that is what our program sees.</p>
+<pre><code>pixels / focal  =  real width / distance</code></pre>
+<p>One picture at a known distance gives you the focal length: put a 7 cm ball exactly 30 cm in front of the lens, count its pixels, and compute <code>pixels * 30 / 7</code>. This is the calibration of your eye.</p>
+<p>The lens of the JETANK sees 160 degrees. Such a wide lens bends straight lines near the border. The formula is good in the middle of the picture. So turn the robot toward the object before you believe the distance.</p>
+<h2 id="s4">4 · Distance from one picture <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Known size and measured pixels give the distance. It needs no extra hardware, only an object whose size you know.</p><p class="ex"><b>Example.</b> You see a car as large as a matchbox. You do not think 'tiny car'. You think 'far away', because you know the size of cars.</p></div>
+<pre><code>blob = jl.biggest_blob(jl.color_mask(frame, "red"))       # find it
+d    = 7.0 * focal / blob["width"]                        # measure it</code></pre>
+<p>It has limits, and you must know them:</p>
+<ul><li>The object must be completely inside the picture. If it is cut off, it looks smaller, and the distance becomes too large</li><li>You need the real width. A shoe seen from the front is narrower than from the side</li><li>Far away one pixel is worth several centimeters</li></ul>
+<p>For the wall we use the same trick with a strip of blue tape, 4 cm high. A white wall without tape has no size in the picture, so there is nothing to measure.</p>
+<div class="demo"><h3>Demo · Near and far</h3><p>Move the ball. Watch what one pixel more or less does to the measured distance.</p><div id="d4"></div></div>
+<h2 id="s5">5 · Every sensor lies a little <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Measure the same distance ten times, and you get ten numbers. Small differences are noise. A completely wrong number is an outlier, or a ghost.</p><p class="ex"><b>Example.</b> Step on your bathroom scale three times. Which of the three numbers is your weight?</p></div>
+<p>Noise comes from the chip, from the light, from vibration. <strong>Ghosts</strong> come from reflections, a shadow, or a red shirt in the background. They need different medicine:</p>
+<ul><li>Noise: use the <strong>mean</strong> of several measurements. It becomes smaller with every measurement that you add</li><li>Ghosts: use the <strong>median</strong>, or ask for several answers in a row</li></ul>
+<p>And always the same price: whoever waits for more measurements reacts later.</p>
+<h2 id="s6">6 · Filters: calm, but not slow <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A filter looks at the last few measurements and gives one calm answer. A longer memory makes it calmer, and slower.</p><p class="ex"><b>Example.</b> You do not cancel your picnic because of one dark cloud. You wait and look again. But if you wait too long, you get wet.</p></div>
+<p>At 12 cm per second, and one measurement every 0.05 s, a median of 5 needs 3 new values to believe a change. That is 0.15 s, or 1.8 cm of driving. For our robot this is fine. For a car on a highway it is not.</p>
+<div class="demo"><h3>Demo · Choose your filter</h3><p>Gray: what the sensor says. Orange: moving average. Blue: moving median. The object arrives in the middle of the chart. Which filter believes the ghosts?</p><div id="d6"></div></div>
+<h2 id="s7">7 · From seeing to moving: thresholds and states <span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A threshold turns a number into a yes or no. A state remembers what the robot is doing, so that it reacts once and not a hundred times.</p><p class="ex"><b>Example.</b> A doorman lets you in once. He does not open the door again and again only because you still stand there.</p></div>
+<pre><code>def next_state(state, distance):
+    if state == "WAIT":
+        return "REACT" if distance &lt;= 15.24 else "WAIT"
+    return "DONE"</code></pre>
+<p>All rules are in one small function. You can test it on your laptop with four numbers, without any robot. That is good design: <strong>the part that decides is separate from the part that moves.</strong></p>
+<p><strong>Two thresholds are better than one.</strong> If the robot may react again, do not use the same number for 'near' and 'gone'. React at 15 cm, and go back to WAIT only above 25 cm. Otherwise a distance of 15.0, 15.4, 14.9 switches it on and off. This trick is called hysteresis, and your refrigerator uses it too.</p>
+<h2 id="s8">8 · The log: the memory of your robot <span class="tag practice">practice</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Write down every moment: the time, what it saw, what it decided. Later you can answer every question, also the ones that you did not have today.</p><p class="ex"><b>Example.</b> A ship has a logbook. Not because sailors like to write, but because somebody always asks later: when exactly did you turn?</p></div>
+<pre><code>bot.log("tick", state=state, distance=round(d, 1))
+bot.save_log("sensor_log.csv")</code></pre>
+<p>A CSV file opens in Excel, in pandas, in everything. <strong>How to interpret a log for your video:</strong></p>
+<ol><li>Draw distance against time. Mark your threshold as a line</li><li>Point at the moment of the reaction. Was the distance really below the line?</li><li>Find one strange value, and explain it</li><li>Say one thing that you changed because of the log</li></ol>
+<h2>Use it in class</h2><p>These notes prepare the activities. The same files run in the <a href="../Simulator/Robot_Simulator.html">browser simulator</a>, on your laptop, and on the robot.</p><table class='cmp'><tr><th>When</th><th>Activity</th><th>Files</th></tr><tr><td>Week 5 Tuesday</td><td>A picture is a table of numbers</td><td><a href="../Simulator/Robot_Simulator.html?program=w05_tue_a_picture_is_numbers.py">open in the simulator</a> · <a href="../inclass/w05_tue_a_picture_is_numbers.py" download>download</a></td></tr><tr><td>Week 5 Thursday</td><td>How far is it? One camera, one formula</td><td><a href="../Simulator/Robot_Simulator.html?program=w05_thu_how_far_is_it.py">open in the simulator</a> · <a href="../inclass/w05_thu_how_far_is_it.py" download>download</a></td></tr><tr><td>Week 6 Tuesday</td><td>Noisy numbers: do not believe one measurement</td><td><a href="../Simulator/Robot_Simulator.html?program=w06_tue_noisy_numbers.py">open in the simulator</a> · <a href="../inclass/w06_tue_noisy_numbers.py" download>download</a></td></tr><tr><td>Week 6 Thursday</td><td>See it, then move: a robot with states</td><td><a href="../Simulator/Robot_Simulator.html?program=w06_thu_see_it_then_move.py">open in the simulator</a> · <a href="../inclass/w06_thu_see_it_then_move.py" download>download</a></td></tr></table>
+<p>The complete example project of this topic is <a href="https://github.com/isac-artzi/Resources-for-AI-courses/tree/main/Introduction%20to%20Robotics/Project%20Templates/Topic_3_see-and-react">See and React</a>: an object comes closer than 6 inches: drive 1 foot, arm up and down twice, and log everything.</p>
+<div class="callout"><strong>A question about responsibility.</strong> A camera on a robot sees more than your red ball. It sees people who did not ask to be filmed. Which pictures do you store, for how long, and who may see them? Respect for a person includes the pictures of that person.</div>
+<div class="nav"><a href="../Topic_2_-_Movement_and_Control/Lecture_Notes_Topic_2_Movement_and_Control.html">← Topic 2</a><a href="Exercises_Topic_3_Sensors.html">Practice exercises →</a></div></div>
+<script src="../assets/demo.js"></script>
+<script>
+demo("d2",[["m", "limit", 0, 255, 1, 120]],310,(v,g,W,H)=>{const r=g.rng(3),n=14,m=10,c=Math.min(26,(W-60)/(2*n));let k=0;for(let i=0;i<m;i++)for(let j=0;j<n;j++){const inside=Math.hypot(i-4.5,(j-6.5)*.85)<3.1,q=Math.round(Math.max(0,Math.min(255,(inside?70:190)+g.gauss(r)*16+j*3)));g.rect(20+j*c,24+i*c,c-1,c-1,`rgb(${q},${q},${q})`);if(c>22)g.text(q,22+j*c,24+i*c+c*.64,q>120?"#333":"#ddd",10);const t=q<v.m;k+=t;g.rect(40+n*c+j*c,24+i*c,c-1,c-1,t?"#c2571a":"#F2F4F7")}return `<b>${k}</b> of 140 pixels are darker than ${v.m}. Find a limit that shows exactly the round object.`});
+demo("d4",[["d", "distance (cm)", 8, 120, 1, 30], ["w", "real width (cm)", 3, 20, 0.5, 7]],270,(v,g,W,H)=>{const f=160,p=v.w*f/v.d,px=Math.round(p),x=70+v.d*(W-420)/120;g.rect(20,130,44,34,"#1F4E79");g.rect(64,140,10,14,"#1A1A1A");g.dot(x+20,147,Math.max(3,v.w*1.4),"#C0392B");g.line(74,147,x+20,147,"#B8C2CB",1.5,[5,5]);const q=224;g.rect(W-q-20,18,q,q,"#dfe3e8");g.dot(W-q/2-20,18+q/2,p/2,"#C0392B");g.text("camera picture",W-q-20,q+36,"#555");
+return `The object covers <b>${px} pixels</b>. Measured distance <b>${(v.w*f/px).toFixed(1)} cm</b>. With one pixel less it would be <b>${(v.w*f/Math.max(1,px-1)).toFixed(1)} cm</b>.`});
+demo("d6",[["n", "window", 1, 25, 2, 5], ["z", "noise (cm)", 0, 8, 0.5, 2], ["o", "ghosts", 0, 12, 1, 6]],320,(v,g,W,H)=>{const r=g.rng(11),N=160,t=[],m=[];for(let i=0;i<N;i++){t.push(i<80?60:20);m.push(t[i]+g.gauss(r)*v.z)}for(let k=0;k<v.o;k++)m[Math.floor(r()*N)]=r()<.5?5:95;const X=i=>30+i*(W-50)/N,Y=y=>H-20-y*(H-40)/100,F=f=>m.map((_,i)=>f(m.slice(Math.max(0,i-v.n+1),i+1)));const avg=F(a=>a.reduce((p,q)=>p+q)/a.length),med=F(a=>[...a].sort((p,q)=>p-q)[a.length>>1]);
+const L=(a,c,w)=>a.forEach((y,i)=>{if(i)g.line(X(i-1),Y(a[i-1]),X(i),Y(y),c,w)});g.line(30,Y(30),W-20,Y(30),"#2E7D4F",1.5,[6,5]);L(m,"#B8C2CB",1.5);L(avg,"#c2571a",2.5);L(med,"#1F4E79",3);const fa=a=>a.slice(0,80).filter(y=>y<30).length,de=a=>{const i=a.findIndex((y,j)=>j>=80&&y<30);return i<0?"never":i-79};return `False alarms (below the green line before the object comes): raw <b>${fa(m)}</b>, average <b>${fa(avg)}</b>, median <b>${fa(med)}</b>. Delay in measurements: average <b>${de(avg)}</b>, median <b>${de(med)}</b>.`});
+</script>
+</body>
+</html>
