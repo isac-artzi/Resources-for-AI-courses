@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 5 Lecture Notes · Color, Confidence and Speed</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+       margin: 0; background: #F7F9FC; color: #1A1A1A; line-height: 1.6; }
+.container { max-width: 980px; margin: 24px auto 48px; background: white;
+             padding: 32px 48px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 8px; }
+.brand { color: #888; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; }
+h1 { color: #1F4E79; font-size: 1.9em; border-bottom: 3px solid #1F4E79;
+     padding-bottom: 10px; margin: 6px 0 8px; }
+.subtitle { color: #555; font-style: italic; margin-bottom: 24px; }
+h2 { color: #1F4E79; font-size: 1.35em; margin-top: 40px;
+     border-bottom: 1px solid #D0D8E0; padding-bottom: 4px; }
+h3 { color: #333; font-size: 1.12em; margin-top: 24px; }
+h4 { color: #555; font-size: 1.0em; margin-top: 18px; }
+p { margin: 12px 0; }
+ul, ol { margin: 12px 0; padding-left: 26px; }
+li { margin: 6px 0; }
+code, .code { font-family: "SF Mono", "Consolas", "Monaco", monospace;
+       background: #F2F4F7; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+pre { background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+      overflow-x: auto; border-left: 4px solid #1F4E79;
+      font-family: "SF Mono", "Consolas", "Monaco", monospace; font-size: 0.9em; }
+pre code { background: transparent; padding: 0; }
+.callout { background: #EAF1F8; border-left: 4px solid #1F4E79;
+           padding: 14px 18px; margin: 16px 0; border-radius: 4px; }
+.callout strong { color: #1F4E79; }
+.warn { background: #FFF8E1; border-left: 4px solid #F9A825; padding: 12px 16px;
+        margin: 14px 0; border-radius: 4px; font-size: 0.93em; }
+.demo { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+        padding: 22px; margin: 22px 0; }
+.demo h3 { margin-top: 0; color: #1F4E79; }
+.controls { display: flex; gap: 14px; align-items: flex-end;
+            flex-wrap: wrap; margin: 12px 0 16px; }
+.control { display: flex; flex-direction: column; gap: 4px; font-size: 0.88em; }
+.control label { color: #555; }
+.control input[type="range"] { width: 180px; }
+.control input[type="number"] { width: 80px; padding: 4px 8px;
+            border: 1px solid #CFD7DF; border-radius: 4px; font-family: inherit; }
+.control select { padding: 5px 8px; border: 1px solid #CFD7DF; border-radius: 4px;
+                  font-family: inherit; }
+.readout { background: white; border: 1px solid #E0E5EB; padding: 10px 14px;
+           border-radius: 6px; font-family: "SF Mono", Consolas, monospace;
+           font-size: 0.88em; min-width: 220px; }
+button { background: #1F4E79; color: white; border: 0; padding: 8px 16px;
+         border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.93em; }
+button:hover { background: #2D5C8C; }
+button.secondary { background: #E0E5EB; color: #1A1A1A; }
+button.secondary:hover { background: #CFD7DF; }
+canvas { background: white; border: 1px solid #E0E5EB; border-radius: 4px; display: block; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.col { flex: 1; min-width: 280px; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+      background: #F2F4F7; padding: 4px 8px; border-radius: 4px; }
+.eq-block { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+            background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+            text-align: center; margin: 14px 0; display: block; }
+.nav { display: flex; justify-content: space-between; margin-top: 40px;
+       padding-top: 16px; border-top: 1px solid #E0E5EB; font-size: 0.9em; color: #555; }
+.nav a { color: #1F4E79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.kv { display: grid; grid-template-columns: max-content auto;
+      column-gap: 14px; row-gap: 4px; margin: 8px 0; }
+.kv div:nth-child(odd) { color: #555; }
+.kv div:nth-child(even) { font-family: "SF Mono", Consolas, monospace; }
+.toc { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+       padding: 16px 22px; margin-bottom: 28px; font-size: 0.92em; }
+.toc h3 { margin: 0 0 8px; color: #1F4E79; font-size: 1.0em; }
+.toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 24px; }
+.toc a { color: #1F4E79; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.tag { display: inline-block; padding: 2px 8px; background: #E0E5EB;
+       border-radius: 12px; font-size: 0.75em; color: #555;
+       text-transform: uppercase; letter-spacing: 0.04em; margin-left: 8px; }
+.tag.interactive { background: #E1F0EA; color: #1B5E20; }
+.tag.code { background: #F2F4F7; color: #555; }
+.tag.math { background: #FCE8EE; color: #6E1414; }
+table.cmp { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 0.92em; }
+table.cmp th, table.cmp td { border: 1px solid #E0E5EB; padding: 8px 12px; text-align: left; }
+table.cmp th { background: #F2F4F7; color: #1F4E79; }
+.metric-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.9em; }
+.metric-bar .bar { flex: 1; height: 14px; background: #E0E5EB; border-radius: 4px; overflow: hidden; }
+.metric-bar .bar > div { height: 100%; background: #1F4E79; }
+.metric-bar .label { width: 90px; color: #555; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+.metric-bar .value { width: 60px; text-align: right; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
+
+.demo .controls{gap:14px 26px}.demo .control{min-width:210px}.demo .control input[type=range]{width:210px;accent-color:#1F4E79}.demo .readout{margin-top:12px;font-family:inherit;font-size:.96em}.tag.concept,.tag.practice,.tag.hardware,.tag.safety,.tag.ethics{background:#FFF1E0;color:#7a4a10}@media(max-width:640px){.demo{padding:14px}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="brand">Introduction to Robotics · Lecture notes · Topic 5 of 8</div>
+<h1>Topic 5: Color, Confidence and Speed</h1>
+<p class="subtitle">Color as an angle, confidence, votes, and a loop that is fast enough to be safe.</p>
+<div class="callout"><strong>Why this topic?</strong> In Topic 4 you connected a model to the wheels. It worked, on a good day. This topic is about the bad days: other light, a reflection, a slow computer. A robot that is right 90 percent of the time makes a mistake every ten looks, and it looks many times per second.</div>
+<div class="callout"><strong>After this topic you can</strong><ul><li>Describe a color with hue, saturation and value, and say why this is better than red, green, blue</li><li>Give a robot an answer called 'I do not know'</li><li>Calm a nervous decision with votes</li><li>Measure the speed of a loop and choose a good compromise</li></ul></div>
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_5_Big_Idea.html">How can a robot trust what it sees?</a> One question, one thing to play with, about five minutes. Every section below starts with a green box in plain words.</p></div>
+<div class="toc"><h3>In these notes</h3><ol><li><a href="#s1">Why red, green, blue is the wrong language</a></li><li><a href="#s2">Hue, saturation, value</a></li><li><a href="#s3">From a mask to a decision</a></li><li><a href="#s4">How sure are you?</a></li><li><a href="#s5">Votes: a second look</a></li><li><a href="#s6">Measure the speed, do not guess</a></li><li><a href="#s7">Speed or sight: the compromise</a></li><li><a href="#s8">How AI improves real robots</a></li></ol></div>
+<h2 id="s1">1 · Why red, green, blue is the wrong language <span class="tag concept">concept</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The camera gives three brightness values. If the light changes, all three change. So a rule with fixed limits is a rule for one lamp.</p><p class="ex"><b>Example.</b> Describe a friend as '1.75 m tall in the photo from Sunday'. In the next photo she stands farther away, and your description fails.</p></div>
+<p>The rule from Week 5 said: red above 120, green and blue below 90. In a darker room a red ball has (92, 18, 18). The rule says: not red. You would say: of course it is red, only darker.</p>
+<p>What stays the same when the light becomes weaker? The <strong>relations</strong> between the three numbers. The hue is made from relations.</p>
+<div class="demo"><h3>Demo · Turn down the light</h3><p>The same three balls, in the light that you choose. Above: the rule with fixed limits. Below: the rule with the angle.</p><div id="d1"></div></div>
+<h2 id="s2">2 · Hue, saturation, value <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Hue: which color. Saturation: how strong. Value: how bright. Three questions that a person would ask too.</p><p class="ex"><b>Example.</b> 'A dark, strong red' is value low, saturation high, hue 0.</p></div>
+<table class="cmp"><tr><th>Object in our lab</th><th>Hue</th><th>Saturation</th><th>Value</th></tr><tr><td>Red ball in good light</td><td>0</td><td>0.80</td><td>0.80</td></tr><tr><td>Red ball in the shadow</td><td>0</td><td>0.80</td><td>0.35</td></tr><tr><td>Gray wall</td><td>anything</td><td>0.02</td><td>0.82</td></tr><tr><td>Blue tape</td><td>about 218</td><td>0.80</td><td>0.78</td></tr></table>
+<p><strong>Careful with OpenCV.</strong> Many examples on the internet use the library OpenCV. There the hue goes from 0 to 179, not to 360, so that it fits into one byte. Green is 60 there, and 120 here. A wrong scale is a classic bug.</p>
+<p>The light has its own color too. A warm lamp makes everything a little more yellow. So measure the hue of your real objects under the real lamp, and use these numbers.</p>
+<h2 id="s3">3 · From a mask to a decision <span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>For every color, count the pixels that match. The color with the most pixels wins, but only if it has enough of them.</p><p class="ex"><b>Example.</b> Counting votes by raised hands. If only two people in a full room raise a hand, you do not call it a result.</p></div>
+<pre><code>counts = {c: jl.color_mask(frame, c).sum() for c in ("red", "yellow", "green")}
+best   = max(counts, key=counts.get)
+color  = best if counts[best] &gt;= 200 else "none"
+speed  = {"red": 0.0, "yellow": 0.25, "green": 0.5, "none": 0.0}[color]</code></pre>
+<p>The last line is a small table, not a chain of <code>if</code>. Perception answers 'which color?', the table answers 'so what?'. In another country, or for another client, you change only the table.</p>
+<p><strong>Fail safe:</strong> what happens when the robot sees nothing? In our table 'none' has speed 0. If the camera breaks, the robot stops. Railway signals follow the same idea: a broken cable shows red.</p>
+<h2 id="s4">4 · How sure are you? <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Every model gives an answer, always. Ask also for a number that says how sure it is. Below a limit the robot says: I do not know.</p><p class="ex"><b>Example.</b> A good doctor says: 'I am not sure, let us do another test.' That is the reason why you trust her.</p></div>
+<p>For our color program the confidence is the share of the winner:</p>
+<pre><code>share = counts[best] / sum(counts.values())</code></pre>
+<p>80 red, 10 yellow, 10 green pixels: share 0.8. With 40, 35, 25 the winner has 0.4. Also red, but who would bet on it?</p>
+<p>A model with softmax (Topic 6) gives such a number too. But do not trust it blindly: models are often <strong>too sure</strong>. If your model says 90 percent, check with hidden pictures whether it is right in 90 of 100 such cases.</p>
+<h2 id="s5">5 · Votes: a second look <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Do not decide after one picture. Let the last five answers vote. One wrong picture then changes nothing.</p><p class="ex"><b>Example.</b> You ask five people for the way. One points to the left, four to the right.</p></div>
+<pre><code>last = last[-4:] + [new_answer]                      # the last five answers
+winner = max(set(last), key=last.count)
+decision = winner if last.count(winner) &gt;= 3 else "none"</code></pre>
+<p>The price is time. With 20 pictures per second, three votes need 0.15 s.</p>
+<p>The vote does not have to be fair. For a stop signal <strong>one</strong> red may be enough, but green needs four. A mistake toward 'stop' costs a second. A mistake toward 'go' can cost much more.</p>
+<div class="demo"><h3>Demo · How much does a vote help?</h3><p>One picture is wrong with this probability. How often is the majority wrong?</p><div id="d5"></div></div>
+<h2 id="s6">6 · Measure the speed, do not guess <span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Programmers are bad at guessing what is slow. Put a stopwatch around every part. Then repair the slowest one, and only this one.</p><p class="ex"><b>Example.</b> You want to come to work faster. First you find out that you spend 15 minutes looking for a parking place, not driving.</p></div>
+<pre><code>start = time.perf_counter()
+color = main_color(frame)
+ms = (time.perf_counter() - start) * 1000</code></pre>
+<p>Measure 15 times and take the <strong>median</strong>. The first run is often slower, and sometimes the computer is busy with something else.</p>
+<table class="cmp"><tr><th>Part of the loop</th><th>Typical time</th><th>Idea</th></tr><tr><td>take the picture</td><td>up to 33 ms at 30 pictures per second</td><td>take the newest one, do not wait for every one</td></tr><tr><td>find colors in 50,176 pixels</td><td>a few ms on a laptop, more on the robot</td><td>use every second pixel</td></tr><tr><td>print a line</td><td>more than you think</td><td>write into the log, not on the screen</td></tr></table>
+<h2 id="s7">7 · Speed or sight: the compromise <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>If you use only every fourth row and column, you work with 1/16 of the pixels. The robot thinks faster, but small and far things disappear.</p><p class="ex"><b>Example.</b> You read a newspaper by looking only at the headlines. Fast, and mostly fine. Until the important thing is in the small print.</p></div>
+<p>There is no perfect value. There is a value that is good enough for <strong>your</strong> objects at <strong>your</strong> distances. The way to find it is always the same:</p>
+<ol><li>Decide what 'good enough' means before you measure: at least 95 percent right</li><li>Measure time and accuracy for every option</li><li>Throw away all options that are not good enough</li><li>Take the fastest one that is left</li><li>Write it down: before, after, and what it cost</li></ol>
+<div class="demo"><h3>Demo · Skip pixels</h3><p>The camera sees a round object. Only the marked pixels are used. When does the object disappear?</p><div id="d7"></div></div>
+<h2 id="s8">8 · How AI improves real robots <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>AI does not replace the robot. It makes one weak part stronger: seeing, choosing, predicting, adapting.</p><p class="ex"><b>Example.</b> A sorting machine for tomatoes existed long before AI. With AI it also finds the soft ones.</p></div>
+<table class="cmp"><tr><th>Field</th><th>Without AI</th><th>With AI</th></tr><tr><td>Recycling</td><td>magnets and air for a few materials</td><td>a camera recognizes bottles, cans and paper, an arm picks them</td></tr><tr><td>Farming</td><td>spray the whole field</td><td>recognize weeds and spray only them</td></tr><tr><td>Warehouse</td><td>boxes in fixed places</td><td>grasp unknown objects from a full box</td></tr><tr><td>Surgery</td><td>exact movement of the surgeon's hand</td><td>shows the surgeon where a blood vessel is</td></tr></table>
+<p>For your report choose <strong>one</strong> robot and answer four questions: What did it do before? Which part was improved: sensing, thinking or acting? How was the improvement measured? What can still go wrong? If an article does not answer the third question, it is advertising.</p>
+<h2>Use it in class</h2><p>These notes prepare the activities. The same files run in the <a href="../Simulator/Robot_Simulator.html">browser simulator</a>, on your laptop, and on the robot.</p><table class='cmp'><tr><th>When</th><th>Activity</th><th>Files</th></tr><tr><td>Week 9 Tuesday</td><td>A color is an angle</td><td><a href="../Simulator/Robot_Simulator.html?program=w09_tue_a_color_is_an_angle.py">open in the simulator</a> · <a href="../inclass/w09_tue_a_color_is_an_angle.py" download>download</a></td></tr><tr><td>Week 9 Thursday</td><td>The traffic light robot</td><td><a href="../Simulator/Robot_Simulator.html?program=w09_thu_traffic_light_robot.py">open in the simulator</a> · <a href="../inclass/w09_thu_traffic_light_robot.py" download>download</a></td></tr><tr><td>Week 10 Tuesday</td><td>Are you sure? A robot that asks for a second look</td><td><a href="../Simulator/Robot_Simulator.html?program=w10_tue_are_you_sure.py">open in the simulator</a> · <a href="../inclass/w10_tue_are_you_sure.py" download>download</a></td></tr><tr><td>Week 10 Thursday</td><td>Faster: how many times per second does your robot think?</td><td><a href="../Simulator/Robot_Simulator.html?program=w10_thu_faster_loop.py">open in the simulator</a> · <a href="../inclass/w10_thu_faster_loop.py" download>download</a></td></tr></table>
+<p>The complete example project of this topic is <a href="https://github.com/isac-artzi/Resources-for-AI-courses/tree/main/Introduction%20to%20Robotics/Project%20Templates/Topic_5_traffic-light">Traffic Light</a>: red stops, green goes quickly, yellow goes slowly, and 'not sure' stops too.</p>
+<div class="callout"><strong>A question about responsibility.</strong> About one man in twelve has a form of color vision deficiency. Your robot shows its state with a red and a green light. Who is excluded, and what costs you almost nothing to include them? Good design serves the people who are easy to forget.</div>
+<div class="nav"><a href="../Topic_4_-_AI_in_Robotics/Lecture_Notes_Topic_4_AI_in_Robotics.html">← Topic 4</a><a href="Exercises_Topic_5_Color_and_AI_in_the_Loop.html">Practice exercises →</a></div></div>
+<script src="../assets/demo.js"></script>
+<script>
+demo("d1",[["l", "light (%)", 10, 120, 1, 100]],240,(v,g,W,H)=>{const C=[["red",[205,40,40],0],["yellow",[235,200,40],48],["green",[40,160,70],135]];let a=0,b=0;C.forEach(([n,c,t],i)=>{const [r,q,u]=c.map(z=>Math.min(255,z*v.l/100)),x=90+i*(W-120)/3;g.dot(x,90,44,`rgb(${r},${q},${u})`);const o=r>120&&q<90&&u<90?"red":q>120&&r<90?"green":r>150&&q>130&&u<90?"yellow":"none",hi=Math.max(r,q,u),lo=Math.min(r,q,u),d=hi-lo;let h=d?(hi==r?60*(((q-u)/d+6)%6):hi==q?60*((u-r)/d+2):60*((r-q)/d+4)):0;const near=C.map(k=>{const e=Math.abs(k[2]-h)%360;return Math.min(e,360-e)}),m=C[near.indexOf(Math.min(...near))][0];a+=o==n;b+=m==n;g.text(`${r|0}, ${q|0}, ${u|0}`,x-42,160,"#555",14);g.text("limits: "+o,x-42,190,o==n?"#2E7D4F":"#C00000",15);g.text(`angle ${h.toFixed(0)}°: `+m,x-42,214,m==n?"#2E7D4F":"#C00000",15)});return `Fixed limits: <b>${a} of 3</b>. Angle: <b>${b} of 3</b>.`});
+demo("d5",[["p", "one picture is wrong (%)", 1, 60, 1, 15], ["n", "number of votes", 1, 21, 2, 5]],260,(v,g,W,H)=>{const q=v.p/100;let P=0;const c=(n,k)=>{let r=1;for(let i=0;i<k;i++)r=r*(n-i)/(i+1);return r};const at=n=>{let s=0;for(let k=(n+1)/2;k<=n;k++)s+=c(n,k)*q**k*(1-q)**(n-k);return s};const bw=(W-80)/11;for(let i=0;i<11;i++){const n=2*i+1,y=at(n)*(H-60)/.7;g.rect(50+i*bw,H-30-y,bw-8,y,n==v.n?"#c2571a":"#B8C2CB");g.text(n,50+i*bw+bw/2-10,H-10,"#555",13)}P=at(v.n);return `Majority of ${v.n} is wrong: <b>${(100*P).toFixed(2)}%</b>. `+(q>.5?"<b>Above 50% voting makes it worse:</b> the majority is wrong.":"")});
+demo("d7",[["s", "use every n-th pixel", 1, 16, 1, 4], ["r", "size of the object (pixels)", 1, 30, 1, 8]],300,(v,g,W,H)=>{const N=56,c=Math.floor((H-20)/N);let k=0,u=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const o=Math.hypot(i-30.5,j-25.5)<v.r/2,use=i%v.s==0&&j%v.s==0;g.rect(20+j*c,10+i*c,c,c,o?"#e8a0a0":"#F2F4F7");if(use){u++;k+=o;g.rect(20+j*c+(v.s>1?0:0),10+i*c,c-(c>3?1:0),c-(c>3?1:0),o?"#C00000":"#9fb0c0")}}const t=u/N/N;g.text("work: "+(100*t).toFixed(1)+"% of all pixels",40+N*c,60,"#1F4E79",18);g.rect(40+N*c,76,220,18,"#E0E5EB");g.rect(40+N*c,76,220*t,18,"#1F4E79");return k?`The robot sees <b>${k}</b> red pixels.`:"<b>The object is there, but the robot does not see it.</b>"});
+</script>
+</body>
+</html>

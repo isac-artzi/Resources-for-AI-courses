@@ -1,0 +1,7 @@
+{
+  "sure": 0.7,
+  "chair_back_cm": 15,
+  "hand_forward_cm": 5,
+  "shoe_stop_cm": 12,
+  "widths_cm": {"hand": 10.0, "chair": 12.0, "shoe": 14.0}
+}

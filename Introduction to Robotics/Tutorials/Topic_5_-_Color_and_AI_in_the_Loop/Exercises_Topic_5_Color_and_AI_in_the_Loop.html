@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 5 Exercises · Color, Confidence and Speed</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  margin: 0; background: #F7F9FC; color: #1A1A1A; line-height: 1.6;
+}
+.container { max-width: 940px; margin: 24px auto 48px; background: white;
+  padding: 32px 48px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 8px; }
+.brand { color: #888; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; }
+h1 { color: #1F4E79; font-size: 1.9em; border-bottom: 3px solid #1F4E79;
+     padding-bottom: 10px; margin: 6px 0 8px; }
+.subtitle { color: #555; font-style: italic; margin-bottom: 24px; }
+.score { position: sticky; top: 0; background: white; padding: 10px 14px;
+         border: 1px solid #E0E5EB; border-radius: 8px; margin-bottom: 12px;
+         color: #1F4E79; font-weight: 600; z-index: 10;
+         display: flex; justify-content: space-between; align-items: center; }
+.score .bar { background: #E0E5EB; border-radius: 999px; height: 8px;
+              width: 240px; overflow: hidden; }
+.score .bar > div { background: #1F4E79; height: 100%; transition: width 0.3s; }
+.exercise { border: 1px solid #E0E5EB; border-radius: 8px; padding: 22px 26px;
+            margin: 22px 0; background: #FCFDFE; }
+.exercise h3 { margin: 0 0 4px; color: #1F4E79; font-size: 1.1em; }
+.exercise .qtype { color: #888; font-size: 0.8em; text-transform: uppercase;
+                   letter-spacing: 0.05em; margin-bottom: 14px; }
+.stem { margin-bottom: 14px; }
+.stem code { font-family: "SF Mono", Consolas, Monaco, monospace;
+             background: #F2F4F7; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+pre { background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+      overflow-x: auto; border-left: 4px solid #1F4E79;
+      font-family: "SF Mono", Consolas, Monaco, monospace; font-size: 0.92em; }
+.options { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+.options label { cursor: pointer; padding: 10px 14px; background: white;
+                 border: 1px solid #D0D8E0; border-radius: 6px; transition: border-color 0.15s; }
+.options label:hover { border-color: #1F4E79; background: #F7FAFC; }
+.options input[type="radio"] { margin-right: 10px; }
+.numeric-row { display: flex; gap: 12px; align-items: center; margin: 10px 0 14px; }
+.numeric-row input { padding: 8px 12px; border: 1px solid #D0D8E0; border-radius: 6px;
+                     font-family: inherit; font-size: 1em; width: 160px; }
+button { background: #1F4E79; color: white; border: 0; padding: 9px 18px;
+         border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.95em; }
+button:hover { background: #2D5C8C; }
+button.secondary { background: #E0E5EB; color: #1A1A1A; }
+button.secondary:hover { background: #CFD7DF; }
+button:disabled { background: #B8C2CB; cursor: not-allowed; }
+.feedback { padding: 12px 16px; border-radius: 6px; margin-top: 10px;
+            font-size: 0.95em; display: none; }
+.feedback.show { display: block; }
+.feedback.correct { background: #E8F5E9; border-left: 4px solid #2E7D32; color: #1B5E20; }
+.feedback.incorrect { background: #FDECEA; border-left: 4px solid #C00000; color: #6E1414; }
+.feedback strong { display: block; margin-bottom: 4px; }
+.help { color: #777; font-size: 0.85em; margin-top: 6px; }
+.nav { display: flex; justify-content: space-between; margin-top: 36px;
+       padding-top: 16px; border-top: 1px solid #E0E5EB; font-size: 0.9em; }
+.nav a { color: #1F4E79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; } .container { padding: 20px 16px; margin: 0; } canvas { max-width: 100%; height: auto; } }
+</style>
+</head>
+<body>
+<div class="container"><div class="brand">Introduction to Robotics · Practice exercises</div><h1>Topic 5: Color, Confidence and Speed</h1><p class="subtitle">Ten questions with instant feedback. Do them after class, before the next activity. If you miss more than two, go back to the lecture notes.</p><div class="score"><span id="scoreText">Score: 0 / 10</span><div class="bar"><div id="scoreBar" style="width:0%"></div></div></div>
+<div class="exercise" data-q="1"><div class="qtype">Calculate</div><h3>Question 1</h3><div class="stem">r = 40, g = 160, b = 70. What is the hue in degrees?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 1"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="2"><div class="qtype">Calculate</div><h3>Question 2</h3><div class="stem">r = 200, g = 100, b = 0. What is the hue?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 2"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="3"><div class="qtype">Calculate</div><h3>Question 3</h3><div class="stem">The saturation of (205, 41, 41)? Two decimals.</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 3"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="4"><div class="qtype">Choose one</div><h3>Question 4</h3><div class="stem">The light becomes half as strong. What happens to the hue?</div>
+<div class="options"><label><input type="radio" name="q4" value="0"> It becomes half as large</label><label><input type="radio" name="q4" value="1"> It stays the same</label><label><input type="radio" name="q4" value="2"> It doubles</label><label><input type="radio" name="q4" value="3"> It becomes 0</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="5"><div class="qtype">Calculate</div><h3>Question 5</h3><div class="stem">How many degrees apart are the hues 350 and 15?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 5"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="6"><div class="qtype">Choose one</div><h3>Question 6</h3><div class="stem">Why do we test the saturation too?</div>
+<div class="options"><label><input type="radio" name="q6" value="0"> To make it faster</label><label><input type="radio" name="q6" value="1"> Because gray surfaces have a random hue</label><label><input type="radio" name="q6" value="2"> Because Python needs three numbers</label><label><input type="radio" name="q6" value="3"> To see in the dark</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="7"><div class="qtype">Choose one</div><h3>Question 7</h3><div class="stem">The camera is dirty, and the program sees no color. Which speed is right?</div>
+<div class="options"><label><input type="radio" name="q7" value="0"> The last speed</label><label><input type="radio" name="q7" value="1"> Fast, to pass quickly</label><label><input type="radio" name="q7" value="2"> Zero: fail safe</label><label><input type="radio" name="q7" value="3"> Random</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="8"><div class="qtype">Calculate</div><h3>Question 8</h3><div class="stem">Counts: red 60, yellow 30, green 10. What is the confidence for red (0 to 1)?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 8"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="9"><div class="qtype">Calculate</div><h3>Question 9</h3><div class="stem">Speed 24 cm/s, loop time 250 ms. How many cm does the robot drive blind?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 9"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="10"><div class="qtype">Calculate</div><h3>Question 10</h3><div class="stem">You use every 4th row and every 4th column. What percentage of the pixels is left?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 10"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="nav"><a href="Lecture_Notes_Topic_5_Color_and_AI_in_the_Loop.html">← Lecture notes</a><a href="../Topic_6_-_Training_a_Shape_Model/Lecture_Notes_Topic_6_Training_a_Shape_Model.html">Topic 6 →</a></div></div>
+<script>
+const KEY={"1": {"type": "numeric", "accept": 135, "tol": 0.500000001, "ok": "Green is highest, d = 120: 60 * ((70 - 40) / 120 + 2) = 135.", "no": "60 * ((b - r) / d + 2) when green is the highest"}, "2": {"type": "numeric", "accept": 30, "tol": 0.500000001, "ok": "Red is highest: 60 * (100 - 0) / 200 = 30. That is orange.", "no": "60 * (g - b) / d when red is the highest"}, "3": {"type": "numeric", "accept": 0.8, "tol": 0.010000001, "ok": "164 / 205 = 0.80.", "no": "(high - low) / high"}, "4": {"type": "mc", "accept": "1", "ok": "All three values are halved, so their relations stay the same.", "no": "Put half values into the formula: what cancels?"}, "5": {"type": "numeric", "accept": 25, "tol": 0.010000001, "ok": "335 one way, 25 the other way. The shorter way counts.", "no": "min(d, 360 - d)"}, "6": {"type": "mc", "accept": "1", "ok": "On gray the hue is only noise.", "no": "What is the hue of a white wall?"}, "7": {"type": "mc", "accept": "2", "ok": "If the robot does not know, it does the least dangerous thing.", "no": "Which answer is safe when you know nothing?"}, "8": {"type": "numeric", "accept": 0.6, "tol": 0.0050000010000000004, "ok": "60 / 100 = 0.6.", "no": "winner divided by the sum"}, "9": {"type": "numeric", "accept": 6, "tol": 0.010000001, "ok": "24 * 0.25 = 6 cm.", "no": "250 ms are 0.25 s"}, "10": {"type": "numeric", "accept": 6.25, "tol": 0.050000001, "ok": "1/4 * 1/4 = 1/16 = 6.25 percent.", "no": "Both directions count."}}, solved=new Set();
+document.querySelectorAll(".exercise").forEach(ex=>{const id=+ex.dataset.q,k=KEY[id],fb=ex.querySelector("[data-feedback]"),btn=ex.querySelector("[data-check]");
+const show=(ok,t,m)=>{fb.className="feedback show "+(ok?"correct":"incorrect");fb.innerHTML="<strong>"+t+"</strong>"+m};
+const check=()=>{let ok;if(k.type=="numeric"){const x=parseFloat(ex.querySelector("[data-input]").value);if(Number.isNaN(x))return show(false,"Please enter a number.","");ok=Math.abs(x-k.accept)<=k.tol}else{const p=ex.querySelector("input:checked");if(!p)return show(false,"Please choose an answer.","");ok=p.value==k.accept}
+if(ok){show(true,"Correct.",k.ok);solved.add(id);btn.disabled=true;document.getElementById("scoreText").textContent=`Score: ${solved.size} / 10`;document.getElementById("scoreBar").style.width=solved.size*10+"%"}else show(false,"Not yet.","Hint: "+k.no)};
+btn.onclick=check;const inp=ex.querySelector("[data-input]");if(inp)inp.onkeydown=e=>{if(e.key=="Enter")check()}});
+</script>
+</body>
+</html>

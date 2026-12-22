@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 1 Lecture Notes · First Contact and System Check</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+       margin: 0; background: #F7F9FC; color: #1A1A1A; line-height: 1.6; }
+.container { max-width: 980px; margin: 24px auto 48px; background: white;
+             padding: 32px 48px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 8px; }
+.brand { color: #888; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; }
+h1 { color: #1F4E79; font-size: 1.9em; border-bottom: 3px solid #1F4E79;
+     padding-bottom: 10px; margin: 6px 0 8px; }
+.subtitle { color: #555; font-style: italic; margin-bottom: 24px; }
+h2 { color: #1F4E79; font-size: 1.35em; margin-top: 40px;
+     border-bottom: 1px solid #D0D8E0; padding-bottom: 4px; }
+h3 { color: #333; font-size: 1.12em; margin-top: 24px; }
+h4 { color: #555; font-size: 1.0em; margin-top: 18px; }
+p { margin: 12px 0; }
+ul, ol { margin: 12px 0; padding-left: 26px; }
+li { margin: 6px 0; }
+code, .code { font-family: "SF Mono", "Consolas", "Monaco", monospace;
+       background: #F2F4F7; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+pre { background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+      overflow-x: auto; border-left: 4px solid #1F4E79;
+      font-family: "SF Mono", "Consolas", "Monaco", monospace; font-size: 0.9em; }
+pre code { background: transparent; padding: 0; }
+.callout { background: #EAF1F8; border-left: 4px solid #1F4E79;
+           padding: 14px 18px; margin: 16px 0; border-radius: 4px; }
+.callout strong { color: #1F4E79; }
+.warn { background: #FFF8E1; border-left: 4px solid #F9A825; padding: 12px 16px;
+        margin: 14px 0; border-radius: 4px; font-size: 0.93em; }
+.demo { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+        padding: 22px; margin: 22px 0; }
+.demo h3 { margin-top: 0; color: #1F4E79; }
+.controls { display: flex; gap: 14px; align-items: flex-end;
+            flex-wrap: wrap; margin: 12px 0 16px; }
+.control { display: flex; flex-direction: column; gap: 4px; font-size: 0.88em; }
+.control label { color: #555; }
+.control input[type="range"] { width: 180px; }
+.control input[type="number"] { width: 80px; padding: 4px 8px;
+            border: 1px solid #CFD7DF; border-radius: 4px; font-family: inherit; }
+.control select { padding: 5px 8px; border: 1px solid #CFD7DF; border-radius: 4px;
+                  font-family: inherit; }
+.readout { background: white; border: 1px solid #E0E5EB; padding: 10px 14px;
+           border-radius: 6px; font-family: "SF Mono", Consolas, monospace;
+           font-size: 0.88em; min-width: 220px; }
+button { background: #1F4E79; color: white; border: 0; padding: 8px 16px;
+         border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.93em; }
+button:hover { background: #2D5C8C; }
+button.secondary { background: #E0E5EB; color: #1A1A1A; }
+button.secondary:hover { background: #CFD7DF; }
+canvas { background: white; border: 1px solid #E0E5EB; border-radius: 4px; display: block; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.col { flex: 1; min-width: 280px; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+      background: #F2F4F7; padding: 4px 8px; border-radius: 4px; }
+.eq-block { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+            background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+            text-align: center; margin: 14px 0; display: block; }
+.nav { display: flex; justify-content: space-between; margin-top: 40px;
+       padding-top: 16px; border-top: 1px solid #E0E5EB; font-size: 0.9em; color: #555; }
+.nav a { color: #1F4E79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.kv { display: grid; grid-template-columns: max-content auto;
+      column-gap: 14px; row-gap: 4px; margin: 8px 0; }
+.kv div:nth-child(odd) { color: #555; }
+.kv div:nth-child(even) { font-family: "SF Mono", Consolas, monospace; }
+.toc { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+       padding: 16px 22px; margin-bottom: 28px; font-size: 0.92em; }
+.toc h3 { margin: 0 0 8px; color: #1F4E79; font-size: 1.0em; }
+.toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 24px; }
+.toc a { color: #1F4E79; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.tag { display: inline-block; padding: 2px 8px; background: #E0E5EB;
+       border-radius: 12px; font-size: 0.75em; color: #555;
+       text-transform: uppercase; letter-spacing: 0.04em; margin-left: 8px; }
+.tag.interactive { background: #E1F0EA; color: #1B5E20; }
+.tag.code { background: #F2F4F7; color: #555; }
+.tag.math { background: #FCE8EE; color: #6E1414; }
+table.cmp { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 0.92em; }
+table.cmp th, table.cmp td { border: 1px solid #E0E5EB; padding: 8px 12px; text-align: left; }
+table.cmp th { background: #F2F4F7; color: #1F4E79; }
+.metric-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.9em; }
+.metric-bar .bar { flex: 1; height: 14px; background: #E0E5EB; border-radius: 4px; overflow: hidden; }
+.metric-bar .bar > div { height: 100%; background: #1F4E79; }
+.metric-bar .label { width: 90px; color: #555; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+.metric-bar .value { width: 60px; text-align: right; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
+
+.demo .controls{gap:14px 26px}.demo .control{min-width:210px}.demo .control input[type=range]{width:210px;accent-color:#1F4E79}.demo .readout{margin-top:12px;font-family:inherit;font-size:.96em}.tag.concept,.tag.practice,.tag.hardware,.tag.safety,.tag.ethics{background:#FFF1E0;color:#7a4a10}@media(max-width:640px){.demo{padding:14px}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="brand">Introduction to Robotics · Lecture notes · Topic 1 of 8</div>
+<h1>Topic 1: First Contact and System Check</h1>
+<p class="subtitle">What a robot is made of, how to talk to it, and how to keep everybody safe while you do it.</p>
+<div class="callout"><strong>Why this topic?</strong> Robotics is huge: vacuum cleaners, surgeons, warehouses, Mars. You cannot learn all of it, and you do not have to. Everything in this course fits into one loop: <strong>sense, think, act</strong>. This topic builds the loop once, very simply. The next seven topics make every part of it smarter.</div>
+<div class="callout"><strong>After this topic you can</strong><ul><li>Explain what every part of the robot is for, in one sentence each</li><li>Connect to the robot, or to the simulator, and run your own program</li><li>Move the tracks and the arm so that they always stop</li><li>Write a system check that says ready or not ready, with evidence</li></ul></div>
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_1_Big_Idea.html">What makes a machine a robot?</a> One question, one thing to play with, about five minutes. Every section below starts with a green box in plain words.</p></div>
+<div class="toc"><h3>In these notes</h3><ol><li><a href="#s1">What is a robot?</a></li><li><a href="#s2">Sense, think, act: the loop</a></li><li><a href="#s3">The parts of your robot</a></li><li><a href="#s4">Talk to the robot</a></li><li><a href="#s5">Your first commands</a></li><li><a href="#s6">Every start needs a stop</a></li><li><a href="#s7">The arm and its limits</a></li><li><a href="#s8">The system check</a></li><li><a href="#s9">Troubleshooting like an engineer</a></li></ol></div>
+<h2 id="s1">1 · What is a robot? <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A machine becomes a robot when it senses the world, decides something, and then changes the world. And it does this again and again, without a person who pushes every button.</p><p class="ex"><b>Example.</b> A toaster acts, but it does not sense your bread. A dishwasher with a dirt sensor is closer to a robot than a toy car with a remote control.</p></div>
+<p>There is no perfect definition, and experts disagree about the border. For this course we use a practical one:</p>
+<div class="callout">A robot is a machine that <strong>senses</strong>, <strong>thinks</strong> and <strong>acts</strong> in the physical world, in a loop.</div>
+<p>This sentence sorts the whole field. A surgical robot has precise actors and a human who thinks. A self-driving car has rich sensors and heavy thinking. A robot vacuum has simple versions of all three. When you meet a new robot, ask three questions: <em>What does it sense? Who decides? What can it move?</em></p>
+<table class="cmp"><tr><th>Machine</th><th>Senses</th><th>Thinks</th><th>Acts</th></tr><tr><td>Robot vacuum</td><td>bumps, cliffs, sometimes a camera</td><td>where was I, where next</td><td>wheels, brush</td></tr><tr><td>Factory arm</td><td>joint angles, force</td><td>follows a stored path</td><td>six motors, a gripper</td></tr><tr><td>Mars rover</td><td>cameras, wheel turns, tilt</td><td>plans a safe path by itself</td><td>wheels, drill</td></tr><tr><td>Your JETANK</td><td>one camera, battery voltage</td><td>the program that you write</td><td>two tracks, an arm, a gripper</td></tr></table>
+<h2 id="s2">2 · Sense, think, act: the loop <span class="tag concept">concept</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The three steps are not done once. They repeat many times per second. A slow loop makes a robot blind between two looks.</p><p class="ex"><b>Example.</b> Cross a street with your eyes open for one second, then closed for three seconds. That is a robot with a slow loop.</p></div>
+<p>In Python the whole course is a variation of this:</p>
+<pre><code>while True:
+    picture = bot.frame()          # sense
+    command = decide(picture)      # think
+    bot.motors(*command)           # act</code></pre>
+<p>What changes from topic to topic is the middle line. In Topic 3 it is an <code>if</code>. In Topic 4 it is a trained model with a referee. In Topic 8 it is everything together.</p>
+<div class="demo"><h3>Demo · How blind is a slow loop?</h3><p>The robot drives toward the wall. It looks only at the orange dots. It brakes at the first look where the wall is closer than 25 cm. Make the loop slow and see what happens.</p><div id="d2"></div></div>
+<h2 id="s3">3 · The parts of your robot <span class="tag hardware">hardware</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Every part has one job. If you know the job, you know what is broken when the job is not done.</p><p class="ex"><b>Example.</b> The robot takes pictures but does not move. Then the computer and the camera work, so look at motors, battery and loose screws.</p></div>
+<table class="cmp"><tr><th>Part</th><th>Job</th><th>What you notice when it fails</th></tr><tr><td>Jetson Nano</td><td>the brain: runs Linux and your Python program</td><td>no display, no network</td></tr><tr><td>Camera (IMX219, wide angle, 160 degrees)</td><td>the only eye</td><td>black or frozen picture</td></tr><tr><td>Two metal gear motors with tracks</td><td>drive and turn</td><td>it pulls to one side, or hums without moving</td></tr><tr><td>Five bus servos</td><td>turn the arm, lift, bend, grip, and tilt the camera</td><td>the arm is limp, or moves in jerks</td></tr><tr><td>Expansion board</td><td>power, charging, voltage meter, motor control</td><td>no voltage reading</td></tr><tr><td>Small display (OLED)</td><td>shows the network address</td><td>you do not know where to connect</td></tr><tr><td>Three 18650 battery cells</td><td>energy, about 12.4 V when full</td><td>everything works, and then nothing works</td></tr></table>
+<p>There is <strong>no distance sensor and no wheel counter in our program</strong>. That sounds like a weakness, but it is a good school: you learn to get distances from a picture (Topic 3) and positions from time (Topic 2).</p>
+<h2 id="s4">4 · Talk to the robot <span class="tag practice">practice</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The robot is a small computer without keyboard and monitor. You use your own computer to send it files and commands through the network.</p><p class="ex"><b>Example.</b> JupyterLab is a page in your browser, but every cell that you run is executed on the robot.</p></div>
+<p><strong>The comfortable way: JupyterLab</strong></p>
+<ol><li>Switch the robot on. After a moment the small display shows its network address</li><li>Open <code>http://&lt;address&gt;:8888</code> in your browser. Your computer must be in the same network</li><li>Log in. Your instructor gives you the password. Do not write it into your code or into a public file</li><li>Make a folder for your team. Upload your program <strong>and</strong> <code>jetank_lab.py</code></li><li>Open a terminal there, and run <code>python3 your_program.py</code></li></ol>
+<p><strong>The other way: SSH.</strong> <code>ssh &lt;user&gt;@&lt;address&gt;</code> opens a terminal on the robot. <code>scp file.py &lt;user&gt;@&lt;address&gt;:~/team1/</code> copies a file to it.</p>
+<p><strong>At the end:</strong> <code>sudo shutdown -h now</code>, wait until the display is dark, then use the switch. If you simply cut the power, you can damage the memory card.</p>
+<p><em>This section follows the student guide that our lab assistant Audrey wrote while she tested the robots.</em></p>
+<table class="cmp"><tr><th>Problem</th><th>Look here first</th></tr><tr><td>The page does not open</td><td>Same network? Is the address on the display still the same?</td></tr><tr><td><code>ModuleNotFoundError: jetank_lab</code></td><td>Is the file in the same folder as your program?</td></tr><tr><td><code>ModuleNotFoundError: jetbot</code></td><td>You forced robot mode on your laptop</td></tr><tr><td>Upload worked, but the old behavior is back</td><td>You run an old copy. Print a version number in the first line</td></tr><tr><td>The robot is slow and strange</td><td>Battery. Always the battery first</td></tr></table>
+<h2 id="s5">5 · Your first commands <span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>You need five commands to start: forward, backward, left, right, stop. And one more: wait.</p><p class="ex"><b>Example.</b> `forward(0.4)` does not mean 'drive a bit'. It means 'start driving, and never stop until I say so'.</p></div>
+<pre><code>import jetank_lab as jl
+
+bot = jl.connect()        # laptop: simulator.   robot: the real one
+bot.forward(0.4)          # start both tracks with 40 percent power
+bot.wait(1.0)             # one second passes
+bot.stop()                # without this line it drives into the wall</code></pre>
+<p><code>jetank_lab</code> is the library of this course. It hides the difference between the simulator and the robot, so the same file works in both places. Inside, on the robot, it calls the makers' libraries: <code>jetbot</code> for the tracks and the camera, <code>SCSCtrl</code> for the arm.</p>
+<p>Below about 0.12 the tracks do not move at all. The motor pushes, but the friction is stronger. This is called the <strong>dead zone</strong>. In the simulator it is 0.12. Find the number of your real robot.</p>
+<h2 id="s6">6 · Every start needs a stop <span class="tag safety">safety</span><span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Programs crash. If the crash happens between start and stop, the robot keeps driving. Python has a block that runs in every case: finally.</p><p class="ex"><b>Example.</b> A lawn mower stops when you let go of the handle. The engineers did not trust you to remember it. That is good design, not an insult.</p></div>
+<pre><code>def move_for(left, right, seconds):
+    try:
+        bot.motors(left, right)
+        bot.wait(seconds)
+    finally:
+        bot.stop()            # runs after success, after an error, after Ctrl-C</code></pre>
+<p><strong>Rules of our lab</strong></p>
+<ul><li>One person watches the robot. This person does not type, and has a hand near the power switch</li><li>Lift the robot on a box for the first run of every new program. Then the tracks turn in the air</li><li>Keep 1 m around the robot free, and 30 cm around the arm. Tie back long hair and loose sleeves</li><li>Lithium batteries: never charge them alone in a room, never use a cell with a dent</li><li>Remote work: the robot can start because of <strong>your</strong> click while another person has a hand in the workspace. Look at the webcam first, and announce your run</li></ul>
+<p>Industry has the same thoughts in long documents. The best known is ISO 10218, the safety standard for industrial robots.</p>
+<h2 id="s7">7 · The arm and its limits <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Two links and two joints. The gripper can only be inside a ring. Everything outside is a wish, not a position.</p><p class="ex"><b>Example.</b> Put your elbow on the table. You can touch many points, but not your own elbow, and not the ceiling.</p></div>
+<p>The question 'which angles bring the gripper to the point (x, y)?' is called <strong>inverse kinematics</strong>. For two links the answer comes from the law of cosines:</p>
+<pre><code>r2     = x*x + y*y
+elbow  = arccos( (r2 - A*A - B*B) / (2*A*B) )</code></pre>
+<p>If the number inside arccos is larger than 1 or smaller than -1, there is no such angle. The point is out of reach. That is the same test as the ring, only written with angles.</p>
+<div class="demo"><h3>Demo · Move the gripper</h3><p>Move the target. The program computes both angles. When the target leaves the ring, there is no solution.</p><div id="d7"></div></div>
+<h2 id="s8">8 · The system check <span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Before a flight, before an operation, before a demo: a list of small tests. Each one says pass or fail, and shows the number behind it.</p><p class="ex"><b>Example.</b> 'The camera is fine' is an opinion. 'Mean brightness 118, spread 31' is evidence.</p></div>
+<p>A good check has three properties:</p>
+<ol><li><strong>It can fail.</strong> A test that always says PASS tests nothing. Cover the lens with your hand, and look if your camera check notices it</li><li><strong>It shows a number.</strong> Then you see that the battery gets weaker from week to week, long before it fails</li><li><strong>It tests one thing.</strong> If it fails, you know where to look</li></ol>
+<p>The most interesting check in our program tests the wheels with the camera: take a picture, turn a little, take another picture. If the two pictures are the same, something is wrong. One part of the robot tests another part.</p>
+<h2 id="s9">9 · Troubleshooting like an engineer <span class="tag practice">practice</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Do not try things at random. Ask at which step the chain is broken: power, network, file, library, program, motor.</p><p class="ex"><b>Example.</b> The lamp is dark. Bulb, switch, cable, fuse? You test in the middle of the chain, and half of the causes are gone.</p></div>
+<p>Write down four lines for every problem. They are gold for your video and for the person who has the same problem next week.</p>
+<table class="cmp"><tr><th>Line</th><th>Example</th></tr><tr><td>Symptom: what did you see?</td><td>The arm moves, the tracks do not</td></tr><tr><td>Test: what did you try?</td><td><code>python main.py --check-only</code>: wheels FAIL, picture changed by 0.4</td></tr><tr><td>Cause: what was it?</td><td>Speed was 0.1. That is inside the dead zone</td></tr><tr><td>Fix: what did you change?</td><td>Speed 0.4. The check says PASS</td></tr></table>
+<p>Notice what is missing: 'I tried many things, and suddenly it worked'. If you do not know why it works, it will stop working on the day of the demo.</p>
+<h2>Use it in class</h2><p>These notes prepare the activities. The same files run in the <a href="../Simulator/Robot_Simulator.html">browser simulator</a>, on your laptop, and on the robot.</p><table class='cmp'><tr><th>When</th><th>Activity</th><th>Files</th></tr><tr><td>Week 1 Tuesday</td><td>Meet the robot: sense, think, act</td><td><a href="../Simulator/Robot_Simulator.html?program=w01_tue_meet_the_robot.py">open in the simulator</a> · <a href="../inclass/w01_tue_meet_the_robot.py" download>download</a></td></tr><tr><td>Week 1 Thursday</td><td>First safe move: every start needs a stop</td><td><a href="../Simulator/Robot_Simulator.html?program=w01_thu_first_safe_move.py">open in the simulator</a> · <a href="../inclass/w01_thu_first_safe_move.py" download>download</a></td></tr><tr><td>Week 2 Tuesday</td><td>Move the arm, and find out where it cannot go</td><td><a href="../Simulator/Robot_Simulator.html?program=w02_tue_move_the_arm.py">open in the simulator</a> · <a href="../inclass/w02_tue_move_the_arm.py" download>download</a></td></tr><tr><td>Week 2 Thursday</td><td>Ready or not: write the system check</td><td><a href="../Simulator/Robot_Simulator.html?program=w02_thu_system_check.py">open in the simulator</a> · <a href="../inclass/w02_thu_system_check.py" download>download</a></td></tr></table>
+<p>The complete example project of this topic is <a href="https://github.com/isac-artzi/Resources-for-AI-courses/tree/main/Introduction%20to%20Robotics/Project%20Templates/Topic_1_first-contact">First Contact</a>: connect, run a system check, and move base, arm and wheels safely.</p>
+<div class="callout"><strong>A question about responsibility.</strong> A robot in a shared lab is used by the next team too. What do you owe to people whom you never meet? Think of the battery, the cables, the screws, and a note about what is broken. Caring for something that is not yours is called stewardship.</div>
+<div class="nav"><a href="../index.html">← Course page</a><a href="Exercises_Topic_1_First_Contact.html">Practice exercises →</a></div></div>
+<script src="../assets/demo.js"></script>
+<script>
+demo("d2",[["speed", "speed (cm/s)", 5, 60, 1, 20], ["gap", "time between two looks (s)", 0.05, 2, 0.05, 0.3]],230,(v,g,W,H)=>{let x=0,t=0,wall=200,hit=false;const pts=[];while(true){pts.push(x);if(wall-x<25)break;x+=v.speed*v.gap;if(x>=wall){x=wall;hit=true;break}}
+const X=q=>40+q*(W-90)/200;g.rect(X(200),40,10,170,"#1F4E79");g.line(40,150,X(200),150,"#B8C2CB",2);g.line(X(175),60,X(175),170,"#2E7D4F",2,[6,5]);g.text("25 cm",X(175)-20,50,"#2E7D4F");pts.forEach(p=>g.dot(X(p),150,5,"#c2571a"));g.rect(X(x)-34,122,34,26,hit?"#C00000":"#1F4E79");
+return `Looks: <b>${pts.length}</b>. It drives <b>${(v.speed*v.gap).toFixed(1)} cm</b> blind between two looks. `+(hit?"<b>Crash.</b> The wall came between two looks.":`It stops <b>${(200-x).toFixed(1)} cm</b> before the wall.`)});
+demo("d7",[["x", "x, forward (mm)", -50, 260, 1, 120], ["y", "y, up (mm)", -150, 260, 1, 80]],360,(v,g,W,H)=>{const A=90,B=160,s=.82,ox=W/2-90,oy=H-130,P=(x,y)=>[ox+x*s,oy-y*s];g.ring(ox,oy,70*s,250*s,"#E1F0EA");
+const c=(v.x*v.x+v.y*v.y-A*A-B*B)/(2*A*B),ok=Math.abs(c)<=1,p=P(v.x,v.y);if(ok){const e=-Math.acos(c),q=Math.atan2(v.y,v.x)-Math.atan2(B*Math.sin(e),A+B*Math.cos(e)),j=P(A*Math.cos(q),A*Math.sin(q));g.line(ox,oy,j[0],j[1],"#1F4E79",10);g.line(j[0],j[1],p[0],p[1],"#c2571a",8);g.dot(j[0],j[1],7,"#1A1A1A");g.dot(ox,oy,8,"#1A1A1A");g.dot(p[0],p[1],7,"#2E7D4F");return `r = <b>${Math.hypot(v.x,v.y).toFixed(0)} mm</b>. Shoulder <b>${(q*57.2958).toFixed(0)}°</b>, elbow bend <b>${(e*57.2958).toFixed(0)}°</b>.`}
+g.dot(p[0],p[1],8,"#C00000");return `r = <b>${Math.hypot(v.x,v.y).toFixed(0)} mm</b>. Outside the ring from 70 to 250 mm: <b>no solution</b>.`});
+</script>
+</body>
+</html>

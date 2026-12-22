@@ -1,0 +1,9 @@
+{
+  "route": [
+    ["forward_feet", 2],
+    ["right", 90],
+    ["forward_feet", 1],
+    ["left", 90],
+    ["wave", 1]
+  ]
+}

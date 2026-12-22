@@ -1,0 +1,5 @@
+{
+  "minimum_volts": 11.0,
+  "speed": 0.4,
+  "move_seconds": 1.0
+}

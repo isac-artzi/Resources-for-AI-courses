@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 4 Exercises · Artificial Intelligence in Robotics</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  margin: 0; background: #F7F9FC; color: #1A1A1A; line-height: 1.6;
+}
+.container { max-width: 940px; margin: 24px auto 48px; background: white;
+  padding: 32px 48px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 8px; }
+.brand { color: #888; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; }
+h1 { color: #1F4E79; font-size: 1.9em; border-bottom: 3px solid #1F4E79;
+     padding-bottom: 10px; margin: 6px 0 8px; }
+.subtitle { color: #555; font-style: italic; margin-bottom: 24px; }
+.score { position: sticky; top: 0; background: white; padding: 10px 14px;
+         border: 1px solid #E0E5EB; border-radius: 8px; margin-bottom: 12px;
+         color: #1F4E79; font-weight: 600; z-index: 10;
+         display: flex; justify-content: space-between; align-items: center; }
+.score .bar { background: #E0E5EB; border-radius: 999px; height: 8px;
+              width: 240px; overflow: hidden; }
+.score .bar > div { background: #1F4E79; height: 100%; transition: width 0.3s; }
+.exercise { border: 1px solid #E0E5EB; border-radius: 8px; padding: 22px 26px;
+            margin: 22px 0; background: #FCFDFE; }
+.exercise h3 { margin: 0 0 4px; color: #1F4E79; font-size: 1.1em; }
+.exercise .qtype { color: #888; font-size: 0.8em; text-transform: uppercase;
+                   letter-spacing: 0.05em; margin-bottom: 14px; }
+.stem { margin-bottom: 14px; }
+.stem code { font-family: "SF Mono", Consolas, Monaco, monospace;
+             background: #F2F4F7; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+pre { background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+      overflow-x: auto; border-left: 4px solid #1F4E79;
+      font-family: "SF Mono", Consolas, Monaco, monospace; font-size: 0.92em; }
+.options { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+.options label { cursor: pointer; padding: 10px 14px; background: white;
+                 border: 1px solid #D0D8E0; border-radius: 6px; transition: border-color 0.15s; }
+.options label:hover { border-color: #1F4E79; background: #F7FAFC; }
+.options input[type="radio"] { margin-right: 10px; }
+.numeric-row { display: flex; gap: 12px; align-items: center; margin: 10px 0 14px; }
+.numeric-row input { padding: 8px 12px; border: 1px solid #D0D8E0; border-radius: 6px;
+                     font-family: inherit; font-size: 1em; width: 160px; }
+button { background: #1F4E79; color: white; border: 0; padding: 9px 18px;
+         border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.95em; }
+button:hover { background: #2D5C8C; }
+button.secondary { background: #E0E5EB; color: #1A1A1A; }
+button.secondary:hover { background: #CFD7DF; }
+button:disabled { background: #B8C2CB; cursor: not-allowed; }
+.feedback { padding: 12px 16px; border-radius: 6px; margin-top: 10px;
+            font-size: 0.95em; display: none; }
+.feedback.show { display: block; }
+.feedback.correct { background: #E8F5E9; border-left: 4px solid #2E7D32; color: #1B5E20; }
+.feedback.incorrect { background: #FDECEA; border-left: 4px solid #C00000; color: #6E1414; }
+.feedback strong { display: block; margin-bottom: 4px; }
+.help { color: #777; font-size: 0.85em; margin-top: 6px; }
+.nav { display: flex; justify-content: space-between; margin-top: 36px;
+       padding-top: 16px; border-top: 1px solid #E0E5EB; font-size: 0.9em; }
+.nav a { color: #1F4E79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; } .container { padding: 20px 16px; margin: 0; } canvas { max-width: 100%; height: auto; } }
+</style>
+</head>
+<body>
+<div class="container"><div class="brand">Introduction to Robotics · Practice exercises</div><h1>Topic 4: Artificial Intelligence in Robotics</h1><p class="subtitle">Ten questions with instant feedback. Do them after class, before the next activity. If you miss more than two, go back to the lecture notes.</p><div class="score"><span id="scoreText">Score: 0 / 10</span><div class="bar"><div id="scoreBar" style="width:0%"></div></div></div>
+<div class="exercise" data-q="1"><div class="qtype">Choose one</div><h3>Question 1</h3><div class="stem">Which task needs machine learning rather than a rule?</div>
+<div class="options"><label><input type="radio" name="q1" value="0"> Stop when the battery is below 11 V</label><label><input type="radio" name="q1" value="1"> Recognize a chair in photos of many homes</label><label><input type="radio" name="q1" value="2"> Stop 20 cm before the wall</label><label><input type="radio" name="q1" value="3"> Turn 90 degrees</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="2"><div class="qtype">Calculate</div><h3>Question 2</h3><div class="stem">Distance between the feature points (0.7, 0.3) and (1.0, 0.7)?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 2"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="3"><div class="qtype">Calculate</div><h3>Question 3</h3><div class="stem">A model is right for 45 of 50 hidden pictures. Accuracy in percent?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 3"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="4"><div class="qtype">Calculate</div><h3>Question 4</h3><div class="stem">There were 20 real hands. The robot found 15 of them. Recall of hand in percent?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 4"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="5"><div class="qtype">Choose one</div><h3>Question 5</h3><div class="stem">100 percent on the training pictures, 60 percent on hidden pictures. What happened?</div>
+<div class="options"><label><input type="radio" name="q5" value="0"> A perfect model</label><label><input type="radio" name="q5" value="1"> Overfitting: it learned the pictures by heart</label><label><input type="radio" name="q5" value="2"> The test pictures are wrong</label><label><input type="radio" name="q5" value="3"> The robot is broken</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="6"><div class="qtype">Calculate</div><h3>Question 6</h3><div class="stem">The object is at column 168 of 224. What is the error (from -1 to 1)?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 6"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="7"><div class="qtype">Calculate</div><h3>Question 7</h3><div class="stem">speed 0.3, KP 0.2, error 0.5. What is the command of the LEFT track?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 7"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="8"><div class="qtype">Choose one</div><h3>Question 8</h3><div class="stem">KP is much too large. What do you see?</div>
+<div class="options"><label><input type="radio" name="q8" value="0"> The robot does not move</label><label><input type="radio" name="q8" value="1"> The robot swings from side to side</label><label><input type="radio" name="q8" value="2"> The robot is slow</label><label><input type="radio" name="q8" value="3"> The camera is dark</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="9"><div class="qtype">Choose one</div><h3>Question 9</h3><div class="stem">Order: cruise, wall_stop, follow. What is wrong?</div>
+<div class="options"><label><input type="radio" name="q9" value="0"> Nothing</label><label><input type="radio" name="q9" value="1"> cruise always answers, so the others never get a chance</label><label><input type="radio" name="q9" value="2"> wall_stop must be the last one</label><label><input type="radio" name="q9" value="3"> There are too many behaviors</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="10"><div class="qtype">Calculate</div><h3>Question 10</h3><div class="stem">The robot drives 9 cm/s and takes 3 pictures per second. How many cm does it drive between two pictures?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 10"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="nav"><a href="Lecture_Notes_Topic_4_AI_in_Robotics.html">← Lecture notes</a><a href="../Topic_5_-_Color_and_AI_in_the_Loop/Lecture_Notes_Topic_5_Color_and_AI_in_the_Loop.html">Topic 5 →</a></div></div>
+<script>
+const KEY={"1": {"type": "mc", "accept": "1", "ok": "You recognize a chair, but you cannot write down a rule for all chairs.", "no": "Which one can you NOT describe in one sentence?"}, "2": {"type": "numeric", "accept": 0.5, "tol": 0.010000001, "ok": "sqrt(0.09 + 0.16) = 0.5.", "no": "sqrt of the sum of the squared differences"}, "3": {"type": "numeric", "accept": 90, "tol": 0.100000001, "ok": "45 / 50 = 90 percent.", "no": "right divided by all"}, "4": {"type": "numeric", "accept": 75, "tol": 0.100000001, "ok": "15 / 20 = 75 percent.", "no": "Of all real hands: how many were found?"}, "5": {"type": "mc", "accept": "1", "ok": "It knows the old pictures, but not the idea behind them.", "no": "What does a student do who gets 100 in the practice exam and 60 in the real one?"}, "6": {"type": "numeric", "accept": 0.5, "tol": 0.0050000010000000004, "ok": "(168 - 112) / 112 = 0.5.", "no": "(cx - 112) / 112"}, "7": {"type": "numeric", "accept": 0.4, "tol": 0.0050000010000000004, "ok": "0.3 + 0.2 * 0.5 = 0.4.", "no": "left = speed + KP * error"}, "8": {"type": "mc", "accept": "1", "ok": "It corrects too much, sees the opposite error, and corrects too much again.", "no": "Think of the shower."}, "9": {"type": "mc", "accept": "1", "ok": "A behavior that always answers must be the last one.", "no": "The referee stops at the first behavior that answers."}, "10": {"type": "numeric", "accept": 3, "tol": 0.010000001, "ok": "9 / 3 = 3 cm.", "no": "speed times the time between two pictures"}}, solved=new Set();
+document.querySelectorAll(".exercise").forEach(ex=>{const id=+ex.dataset.q,k=KEY[id],fb=ex.querySelector("[data-feedback]"),btn=ex.querySelector("[data-check]");
+const show=(ok,t,m)=>{fb.className="feedback show "+(ok?"correct":"incorrect");fb.innerHTML="<strong>"+t+"</strong>"+m};
+const check=()=>{let ok;if(k.type=="numeric"){const x=parseFloat(ex.querySelector("[data-input]").value);if(Number.isNaN(x))return show(false,"Please enter a number.","");ok=Math.abs(x-k.accept)<=k.tol}else{const p=ex.querySelector("input:checked");if(!p)return show(false,"Please choose an answer.","");ok=p.value==k.accept}
+if(ok){show(true,"Correct.",k.ok);solved.add(id);btn.disabled=true;document.getElementById("scoreText").textContent=`Score: ${solved.size} / 10`;document.getElementById("scoreBar").style.width=solved.size*10+"%"}else show(false,"Not yet.","Hint: "+k.no)};
+btn.onclick=check;const inp=ex.querySelector("[data-input]");if(inp)inp.onkeydown=e=>{if(e.key=="Enter")check()}});
+</script>
+</body>
+</html>

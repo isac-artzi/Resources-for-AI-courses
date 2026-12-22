@@ -1,0 +1,12 @@
+{
+  "sure": 0.6,
+  "pairs": [
+    ["hand", "triangle"],
+    ["chair", "square"],
+    ["shoe", "circle"],
+    ["circle", "chair"],
+    ["square", "hand"]
+  ],
+  "minimum_right_of_20": 17,
+  "maximum_gap": 0.1
+}

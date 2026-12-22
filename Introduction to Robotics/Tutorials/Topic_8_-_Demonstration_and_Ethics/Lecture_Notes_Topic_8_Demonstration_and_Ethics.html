@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 8 Lecture Notes · Final Demonstration, Reflection and Ethics</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+       margin: 0; background: #F7F9FC; color: #1A1A1A; line-height: 1.6; }
+.container { max-width: 980px; margin: 24px auto 48px; background: white;
+             padding: 32px 48px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 8px; }
+.brand { color: #888; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; }
+h1 { color: #1F4E79; font-size: 1.9em; border-bottom: 3px solid #1F4E79;
+     padding-bottom: 10px; margin: 6px 0 8px; }
+.subtitle { color: #555; font-style: italic; margin-bottom: 24px; }
+h2 { color: #1F4E79; font-size: 1.35em; margin-top: 40px;
+     border-bottom: 1px solid #D0D8E0; padding-bottom: 4px; }
+h3 { color: #333; font-size: 1.12em; margin-top: 24px; }
+h4 { color: #555; font-size: 1.0em; margin-top: 18px; }
+p { margin: 12px 0; }
+ul, ol { margin: 12px 0; padding-left: 26px; }
+li { margin: 6px 0; }
+code, .code { font-family: "SF Mono", "Consolas", "Monaco", monospace;
+       background: #F2F4F7; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+pre { background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+      overflow-x: auto; border-left: 4px solid #1F4E79;
+      font-family: "SF Mono", "Consolas", "Monaco", monospace; font-size: 0.9em; }
+pre code { background: transparent; padding: 0; }
+.callout { background: #EAF1F8; border-left: 4px solid #1F4E79;
+           padding: 14px 18px; margin: 16px 0; border-radius: 4px; }
+.callout strong { color: #1F4E79; }
+.warn { background: #FFF8E1; border-left: 4px solid #F9A825; padding: 12px 16px;
+        margin: 14px 0; border-radius: 4px; font-size: 0.93em; }
+.demo { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+        padding: 22px; margin: 22px 0; }
+.demo h3 { margin-top: 0; color: #1F4E79; }
+.controls { display: flex; gap: 14px; align-items: flex-end;
+            flex-wrap: wrap; margin: 12px 0 16px; }
+.control { display: flex; flex-direction: column; gap: 4px; font-size: 0.88em; }
+.control label { color: #555; }
+.control input[type="range"] { width: 180px; }
+.control input[type="number"] { width: 80px; padding: 4px 8px;
+            border: 1px solid #CFD7DF; border-radius: 4px; font-family: inherit; }
+.control select { padding: 5px 8px; border: 1px solid #CFD7DF; border-radius: 4px;
+                  font-family: inherit; }
+.readout { background: white; border: 1px solid #E0E5EB; padding: 10px 14px;
+           border-radius: 6px; font-family: "SF Mono", Consolas, monospace;
+           font-size: 0.88em; min-width: 220px; }
+button { background: #1F4E79; color: white; border: 0; padding: 8px 16px;
+         border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.93em; }
+button:hover { background: #2D5C8C; }
+button.secondary { background: #E0E5EB; color: #1A1A1A; }
+button.secondary:hover { background: #CFD7DF; }
+canvas { background: white; border: 1px solid #E0E5EB; border-radius: 4px; display: block; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.col { flex: 1; min-width: 280px; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+      background: #F2F4F7; padding: 4px 8px; border-radius: 4px; }
+.eq-block { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+            background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+            text-align: center; margin: 14px 0; display: block; }
+.nav { display: flex; justify-content: space-between; margin-top: 40px;
+       padding-top: 16px; border-top: 1px solid #E0E5EB; font-size: 0.9em; color: #555; }
+.nav a { color: #1F4E79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.kv { display: grid; grid-template-columns: max-content auto;
+      column-gap: 14px; row-gap: 4px; margin: 8px 0; }
+.kv div:nth-child(odd) { color: #555; }
+.kv div:nth-child(even) { font-family: "SF Mono", Consolas, monospace; }
+.toc { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+       padding: 16px 22px; margin-bottom: 28px; font-size: 0.92em; }
+.toc h3 { margin: 0 0 8px; color: #1F4E79; font-size: 1.0em; }
+.toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 24px; }
+.toc a { color: #1F4E79; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.tag { display: inline-block; padding: 2px 8px; background: #E0E5EB;
+       border-radius: 12px; font-size: 0.75em; color: #555;
+       text-transform: uppercase; letter-spacing: 0.04em; margin-left: 8px; }
+.tag.interactive { background: #E1F0EA; color: #1B5E20; }
+.tag.code { background: #F2F4F7; color: #555; }
+.tag.math { background: #FCE8EE; color: #6E1414; }
+table.cmp { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 0.92em; }
+table.cmp th, table.cmp td { border: 1px solid #E0E5EB; padding: 8px 12px; text-align: left; }
+table.cmp th { background: #F2F4F7; color: #1F4E79; }
+.metric-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.9em; }
+.metric-bar .bar { flex: 1; height: 14px; background: #E0E5EB; border-radius: 4px; overflow: hidden; }
+.metric-bar .bar > div { height: 100%; background: #1F4E79; }
+.metric-bar .label { width: 90px; color: #555; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+.metric-bar .value { width: 60px; text-align: right; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
+
+.demo .controls{gap:14px 26px}.demo .control{min-width:210px}.demo .control input[type=range]{width:210px;accent-color:#1F4E79}.demo .readout{margin-top:12px;font-family:inherit;font-size:.96em}.tag.concept,.tag.practice,.tag.hardware,.tag.safety,.tag.ethics{background:#FFF1E0;color:#7a4a10}@media(max-width:640px){.demo{padding:14px}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="brand">Introduction to Robotics · Lecture notes · Topic 8 of 8</div>
+<h1>Topic 8: Final Demonstration, Reflection and Ethics</h1>
+<p class="subtitle">Rehearse, show, and take responsibility for a machine that acts among people.</p>
+<div class="callout"><strong>Why this topic?</strong> This is the last week. You have a robot that senses, thinks and acts, and you know every part of it. Now two things are left: to show it to others, and to answer for it.</div>
+<div class="callout"><strong>After this topic you can</strong><ul><li>Prepare a demonstration with a rehearsal, a checklist and a plan B</li><li>Say honestly what your system can do, and what it cannot do</li><li>Find out whether a system fails one group more than others</li><li>Reflect on a real case with respect, safety, dignity and stewardship</li></ul></div>
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_8_Big_Idea.html">The robot can do it. Should it?</a> One question, one thing to play with, about five minutes. Every section below starts with a green box in plain words.</p></div>
+<div class="toc"><h3>In these notes</h3><ol><li><a href="#s1">Prepare a show that can fail</a></li><li><a href="#s2">Go or no go</a></li><li><a href="#s3">Tell the truth about your robot</a></li><li><a href="#s4">The average hides people</a></li><li><a href="#s5">Where does bias come from?</a></li><li><a href="#s6">Safety is a design decision</a></li><li><a href="#s7">Respect, safety, dignity, stewardship</a></li><li><a href="#s8">What you can do now</a></li></ol></div>
+<h2 id="s1">1 · Prepare a show that can fail <span class="tag practice">practice</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The robot does not know that it is on stage. Prepare the room, the light, the battery, and yourself.</p><p class="ex"><b>Example.</b> A theater rehearses with costumes and light, not only with the text. Exactly this rehearsal finds the shoe that is too large.</p></div>
+<p><strong>The day before</strong></p>
+<ul><li>Rehearse in the real place, at the real time of day</li><li>Record one good run as a backup video, before you change anything else</li><li>Freeze the code. No 'small improvements' on the last evening</li></ul>
+<p><strong>One hour before:</strong> battery full, program loaded, objects on the table in the right order, floor free, a second battery or the simulator ready.</p>
+<p><strong>During the show:</strong> say first what will happen, then do it. The audience cannot see what your robot thinks. Tell them: <em>'Now it sees a square, 96 percent sure, so it drives a square.'</em></p>
+<p><strong>If it fails:</strong> stop the robot, say what you see, use your plan B, continue. An audience forgives a failure. It does not forgive panic, and it does not forgive excuses.</p>
+<h2 id="s2">2 · Go or no go <span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Decide with a list, not with a feeling. On the day of the show you are nervous, and nervous people see what they want to see.</p><p class="ex"><b>Example.</b> Before a rocket starts, every station is asked: go or no go? One 'no go' stops everything. That is not a weakness of the system. It is the system.</p></div>
+<pre><code>checks = {"battery above 11.5 V":        volts &gt; 11.5,
+          "every pair at least 8 of 10": min(scores.values()) &gt;= 8,
+          "backup video is ready":       os.path.exists("backup.mp4")}
+failed = [name for name, ok in checks.items() if not ok]</code></pre>
+<p>Write the limits <strong>before</strong> you measure. If you see 7 of 10 and then decide that 7 is enough, you have no limit. You have a wish.</p>
+<p>For each check write a plan B now. In the moment of failure nobody is creative.</p>
+<h2 id="s3">3 · Tell the truth about your robot <span class="tag practice">practice</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A model card is a short label, like the one on food: what is inside, for whom is it good, and for whom not.</p><p class="ex"><b>Example.</b> 'May contain nuts' does not make a product bad. It makes it honest, and it saves lives.</p></div>
+<table class="cmp"><tr><th>Line</th><th>Example</th></tr><tr><td>What it does</td><td>recognizes a hand, a chair, a shoe, a circle, a square, a triangle</td></tr><tr><td>Data</td><td>180 drawn pictures, 60 photos from our lab, one lamp</td></tr><tr><td>Result</td><td>58 of 60 hidden photos right</td></tr><tr><td>It fails when</td><td>the background is dark, or the object is cut off</td></tr><tr><td>Not tested with</td><td>gloves, tattoos, children's hands</td></tr><tr><td>Do not use it for</td><td>anything that can hurt a person</td></tr></table>
+<p>For the reflection paper use three questions: What did I believe in Week 1 that I do not believe anymore? Which problem took the longest, and what finally solved it? What would I do in the first hour if I started again?</p>
+<h2 id="s4">4 · The average hides people <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>If a group is small, a system can fail it completely and still look excellent.</p><p class="ex"><b>Example.</b> A bus company says: 98 percent of our passengers are satisfied. The two percent are the people in wheelchairs, who cannot get in.</p></div>
+<p>In 2018 Buolamwini and Gebru tested commercial programs that guess the gender of a face. For men with lighter skin the error was below 1 percent. For women with darker skin it was up to 34.7 percent. The companies had published good averages. After the study they improved their systems.</p>
+<p>Our Week 15 activity shows the mechanism with a soap dispenser. Version 1 looks at brightness, and it was built with light hands only. Nobody wanted to exclude anybody. Nobody looked, either.</p>
+<div class="demo"><h3>Demo · A good average</h3><p>Two groups use your robot. Move the size of the small group, and the success for it. When does the average show the problem?</p><div id="d4"></div></div>
+<h2 id="s5">5 · Where does bias come from? <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Not from bad intentions, in most cases. It comes from data that somebody forgot, from a limit that somebody chose, and from tests that nobody made.</p><p class="ex"><b>Example.</b> A left-handed child gets scissors. Nobody was against left-handed people. Nobody thought of them.</p></div>
+<table class="cmp"><tr><th>Step</th><th>How it goes wrong</th><th>Question for your team</th></tr><tr><td>Problem</td><td>we solve it for people like us</td><td>who else will use it?</td></tr><tr><td>Data</td><td>one group is missing</td><td>who is not in our pictures?</td></tr><tr><td>Labels</td><td>people disagree, and one opinion wins</td><td>who gave the labels?</td></tr><tr><td>Feature</td><td>brightness stands for skin</td><td>what does our feature really measure?</td></tr><tr><td>Limit</td><td>chosen for the average</td><td>what does it mean for the worst group?</td></tr><tr><td>Use</td><td>used in a place for which it was not built</td><td>who checks after the launch?</td></tr></table>
+<p>You can repair the data, the feature, the limit, or the decision to use it at all. The last one is also a repair.</p>
+<h2 id="s6">6 · Safety is a design decision <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Do not hope that nobody makes a mistake. Design the machine so that a mistake does little damage.</p><p class="ex"><b>Example.</b> A pencil sharpener for children has a blade that no finger can reach. The warning label is only the second line of defense.</p></div>
+<p>From the strongest to the weakest measure:</p>
+<ol><li><strong>Remove the danger:</strong> a soft gripper, low speed, small force</li><li><strong>Separate:</strong> a fence, an empty zone, a robot that stops when somebody comes near</li><li><strong>Warn:</strong> light, sound, a clear display</li><li><strong>Instruct:</strong> training, rules, a second person</li></ol>
+<p>After the fatal accident in Tempe in 2018, the investigators of the NTSB found not one cause but many: a system that did not expect a person outside a crosswalk, an automatic brake that was switched off, a human supervisor who looked at a phone, and a company without a good safety culture. <strong>Every layer trusted the others.</strong></p>
+<h2 id="s7">7 · Respect, safety, dignity, stewardship <span class="tag ethics">ethics</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Technology is a way to serve people. These four words help you to see whether it really does.</p><p class="ex"><b>Example.</b> A robot that feeds a patient quickly and safely can still take away dignity, if it never asks: are you ready?</p></div>
+<p>Our final assignment asks you to compare a real case with the university's <em>Statement on the Integration of Faith and Work</em>. Read the statement first. Then use questions like these:</p>
+<table class="cmp"><tr><th>Value</th><th>Question to your case</th></tr><tr><td>Respect</td><td>Were the people asked? Could they say no?</td></tr><tr><td>Safety</td><td>Who carried the risk, and who had the profit?</td></tr><tr><td>Dignity</td><td>Was a person treated as a person, or as a data point?</td></tr><tr><td>Stewardship</td><td>Was the power of this technology used with care, for the good of others?</td></tr></table>
+<p>In the Christian tradition every person has worth because he or she is created in the image of God, not because of usefulness or data. From this follows a practical rule: a system that works for most people, but fails a few in a serious way, is not finished. Students with other beliefs reach similar rules from other starting points. Name your own reasons clearly, and treat the reasons of others with respect.</p>
+<p><strong>A good best practice can be checked.</strong> 'Be fair' is a wish. 'Before every release we publish the result of the worst group, and a person outside the team signs it' is a practice.</p>
+<h2 id="s8">8 · What you can do now <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Fifteen weeks ago you moved a wheel for one second. Look at the whole ladder.</p><p class="ex"><b>Example.</b> Open your first log from Week 2 and your last one from Week 14, side by side.</p></div>
+<table class="cmp"><tr><th>Topic</th><th>You can</th><th>You need it for</th></tr><tr><td>1. Connect</td><td>check a robot, and stop it safely</td><td>every robot</td></tr><tr><td>2. Move</td><td>calibrate, compute a pose</td><td>navigation, drones, cars</td></tr><tr><td>3. Sense</td><td>turn pictures into distances</td><td>computer vision</td></tr><tr><td>4. Decide</td><td>combine models and rules</td><td>autonomous systems</td></tr><tr><td>5. Trust</td><td>confidence, votes, speed</td><td>every AI product</td></tr><tr><td>6. Train</td><td>build data and a model</td><td>machine learning, deep learning</td></tr><tr><td>7. Repair</td><td>test, log, compare</td><td>every engineering job</td></tr><tr><td>8. Answer for it</td><td>show it, explain it, limit it</td><td>every profession</td></tr></table>
+<p><strong>Where to go from here.</strong> Reinforcement learning: the robot learns by trying. ROS 2: the software that most professional robots use. SLAM: draw a map and find yourself in it. Or replace our small model with a deep network. Your loop stays the same: sense, think, act. And now also: answer for it.</p>
+<h2>Use it in class</h2><p>These notes prepare the activities. The same files run in the <a href="../Simulator/Robot_Simulator.html">browser simulator</a>, on your laptop, and on the robot.</p><table class='cmp'><tr><th>When</th><th>Activity</th><th>Files</th></tr><tr><td>Week 15 Tuesday</td><td>The dress rehearsal: go or no go</td><td><a href="../Simulator/Robot_Simulator.html?program=w15_tue_dress_rehearsal.py">open in the simulator</a> · <a href="../inclass/w15_tue_dress_rehearsal.py" download>download</a></td></tr><tr><td>Week 15 Thursday</td><td>Should it? Find out who your robot fails</td><td><a href="../Simulator/Robot_Simulator.html?program=w15_thu_who_does_it_fail.py">open in the simulator</a> · <a href="../inclass/w15_thu_who_does_it_fail.py" download>download</a></td></tr></table>
+<p>The complete example project of this topic is <a href="https://github.com/isac-artzi/Resources-for-AI-courses/tree/main/Introduction%20to%20Robotics/Project%20Templates/Topic_8_final-demo">Final Demo</a>: six things, five pairs, one show: with a rehearsal report, a plan B and a fairness check.</p>
+<div class="callout"><strong>A question about responsibility.</strong> You finish this course with more power than you had in January: you can build machines that act. Finish this sentence, and keep it: 'I will not build a machine that ...'</div>
+<div class="nav"><a href="../Topic_7_-_Debugging_and_Optimizing/Lecture_Notes_Topic_7_Debugging_and_Optimizing.html">← Topic 7</a><a href="Exercises_Topic_8_Demonstration_and_Ethics.html">Practice exercises →</a></div></div>
+<script src="../assets/demo.js"></script>
+<script>
+demo("d4",[["s", "share of the small group (%)", 1, 50, 1, 8], ["a", "success large group (%)", 50, 100, 1, 98], ["b", "success small group (%)", 0, 100, 1, 35]],240,(v,g,W,H)=>{const t=(v.a*(100-v.s)+v.b*v.s)/100;[["large group",v.a,"#1F4E79",(100-v.s)],["small group",v.b,"#c2571a",v.s],["average of all",t,"#2E7D4F",100]].forEach(([n,p,c,w],i)=>{const y=30+i*66;g.text(n+" ("+w+" of 100 people)",40,y,"#333");g.rect(40,y+10,W-180,26,"#E0E5EB");g.rect(40,y+10,(W-180)*p/100,26,c);g.text(p.toFixed(0)+"%",W-120,y+30,"#1A1A1A",18)});return `The report says <b>${t.toFixed(1)}%</b>. In the small group <b>${(100-v.b).toFixed(0)} of 100</b> people are failed.`});
+</script>
+</body>
+</html>

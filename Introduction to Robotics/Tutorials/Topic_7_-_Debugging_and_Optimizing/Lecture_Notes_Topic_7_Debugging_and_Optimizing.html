@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 7 Lecture Notes · Debugging and Optimizing</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+       margin: 0; background: #F7F9FC; color: #1A1A1A; line-height: 1.6; }
+.container { max-width: 980px; margin: 24px auto 48px; background: white;
+             padding: 32px 48px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 8px; }
+.brand { color: #888; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; }
+h1 { color: #1F4E79; font-size: 1.9em; border-bottom: 3px solid #1F4E79;
+     padding-bottom: 10px; margin: 6px 0 8px; }
+.subtitle { color: #555; font-style: italic; margin-bottom: 24px; }
+h2 { color: #1F4E79; font-size: 1.35em; margin-top: 40px;
+     border-bottom: 1px solid #D0D8E0; padding-bottom: 4px; }
+h3 { color: #333; font-size: 1.12em; margin-top: 24px; }
+h4 { color: #555; font-size: 1.0em; margin-top: 18px; }
+p { margin: 12px 0; }
+ul, ol { margin: 12px 0; padding-left: 26px; }
+li { margin: 6px 0; }
+code, .code { font-family: "SF Mono", "Consolas", "Monaco", monospace;
+       background: #F2F4F7; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+pre { background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+      overflow-x: auto; border-left: 4px solid #1F4E79;
+      font-family: "SF Mono", "Consolas", "Monaco", monospace; font-size: 0.9em; }
+pre code { background: transparent; padding: 0; }
+.callout { background: #EAF1F8; border-left: 4px solid #1F4E79;
+           padding: 14px 18px; margin: 16px 0; border-radius: 4px; }
+.callout strong { color: #1F4E79; }
+.warn { background: #FFF8E1; border-left: 4px solid #F9A825; padding: 12px 16px;
+        margin: 14px 0; border-radius: 4px; font-size: 0.93em; }
+.demo { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+        padding: 22px; margin: 22px 0; }
+.demo h3 { margin-top: 0; color: #1F4E79; }
+.controls { display: flex; gap: 14px; align-items: flex-end;
+            flex-wrap: wrap; margin: 12px 0 16px; }
+.control { display: flex; flex-direction: column; gap: 4px; font-size: 0.88em; }
+.control label { color: #555; }
+.control input[type="range"] { width: 180px; }
+.control input[type="number"] { width: 80px; padding: 4px 8px;
+            border: 1px solid #CFD7DF; border-radius: 4px; font-family: inherit; }
+.control select { padding: 5px 8px; border: 1px solid #CFD7DF; border-radius: 4px;
+                  font-family: inherit; }
+.readout { background: white; border: 1px solid #E0E5EB; padding: 10px 14px;
+           border-radius: 6px; font-family: "SF Mono", Consolas, monospace;
+           font-size: 0.88em; min-width: 220px; }
+button { background: #1F4E79; color: white; border: 0; padding: 8px 16px;
+         border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.93em; }
+button:hover { background: #2D5C8C; }
+button.secondary { background: #E0E5EB; color: #1A1A1A; }
+button.secondary:hover { background: #CFD7DF; }
+canvas { background: white; border: 1px solid #E0E5EB; border-radius: 4px; display: block; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.col { flex: 1; min-width: 280px; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+      background: #F2F4F7; padding: 4px 8px; border-radius: 4px; }
+.eq-block { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic;
+            background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+            text-align: center; margin: 14px 0; display: block; }
+.nav { display: flex; justify-content: space-between; margin-top: 40px;
+       padding-top: 16px; border-top: 1px solid #E0E5EB; font-size: 0.9em; color: #555; }
+.nav a { color: #1F4E79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.kv { display: grid; grid-template-columns: max-content auto;
+      column-gap: 14px; row-gap: 4px; margin: 8px 0; }
+.kv div:nth-child(odd) { color: #555; }
+.kv div:nth-child(even) { font-family: "SF Mono", Consolas, monospace; }
+.toc { background: #FAFBFC; border: 1px solid #E0E5EB; border-radius: 8px;
+       padding: 16px 22px; margin-bottom: 28px; font-size: 0.92em; }
+.toc h3 { margin: 0 0 8px; color: #1F4E79; font-size: 1.0em; }
+.toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 24px; }
+.toc a { color: #1F4E79; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.tag { display: inline-block; padding: 2px 8px; background: #E0E5EB;
+       border-radius: 12px; font-size: 0.75em; color: #555;
+       text-transform: uppercase; letter-spacing: 0.04em; margin-left: 8px; }
+.tag.interactive { background: #E1F0EA; color: #1B5E20; }
+.tag.code { background: #F2F4F7; color: #555; }
+.tag.math { background: #FCE8EE; color: #6E1414; }
+table.cmp { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 0.92em; }
+table.cmp th, table.cmp td { border: 1px solid #E0E5EB; padding: 8px 12px; text-align: left; }
+table.cmp th { background: #F2F4F7; color: #1F4E79; }
+.metric-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.9em; }
+.metric-bar .bar { flex: 1; height: 14px; background: #E0E5EB; border-radius: 4px; overflow: hidden; }
+.metric-bar .bar > div { height: 100%; background: #1F4E79; }
+.metric-bar .label { width: 90px; color: #555; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+.metric-bar .value { width: 60px; text-align: right; font-family: "SF Mono", Consolas, monospace; font-size: 0.85em; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
+
+.demo .controls{gap:14px 26px}.demo .control{min-width:210px}.demo .control input[type=range]{width:210px;accent-color:#1F4E79}.demo .readout{margin-top:12px;font-family:inherit;font-size:.96em}.tag.concept,.tag.practice,.tag.hardware,.tag.safety,.tag.ethics{background:#FFF1E0;color:#7a4a10}@media(max-width:640px){.demo{padding:14px}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="brand">Introduction to Robotics · Lecture notes · Topic 7 of 8</div>
+<h1>Topic 7: Debugging and Optimizing</h1>
+<p class="subtitle">Logs, small tests, one change at a time, and an honest number for &#x27;better&#x27;.</p>
+<div class="callout"><strong>Why this topic?</strong> Your robot is now a chain: camera, mask, model, decision, motors. If the result is wrong, any part can be guilty. Beginners change five things at once and hope. In this topic you learn to work like a detective, and later like a scientist.</div>
+<div class="callout"><strong>After this topic you can</strong><ul><li>Read a log and separate symptom, evidence and cause</li><li>Test every stage of a robot alone, with a known answer</li><li>Compare two versions with a success rate and an interval</li><li>Train a model for three real objects, and debug it systematically</li></ul></div>
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_7_Big_Idea.html">The robot does something wrong. Where do you look first?</a> One question, one thing to play with, about five minutes. Every section below starts with a green box in plain words.</p></div>
+<div class="toc"><h3>In these notes</h3><ol><li><a href="#s1">Symptom, evidence, cause</a></li><li><a href="#s2">Read the log like a detective</a></li><li><a href="#s3">Faults of the world, faults of the program</a></li><li><a href="#s4">Test each stage alone</a></li><li><a href="#s5">Break it on purpose</a></li><li><a href="#s6">Better, or just lucky?</a></li><li><a href="#s7">One change at a time</a></li><li><a href="#s8">Hand, chair, shoe: the project of this topic</a></li></ol></div>
+<h2 id="s1">1 · Symptom, evidence, cause <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The symptom is what you see. The cause is why it happens. Between them you need evidence. Otherwise you treat the fever and not the illness.</p><p class="ex"><b>Example.</b> The lamp is dark (symptom). The refrigerator is off too (evidence). So it is not the bulb, it is the fuse (cause).</p></div>
+<p>Always write down these five lines:</p>
+<table class="cmp"><tr><th>Line</th><th>Bad</th><th>Good</th></tr><tr><td>Symptom</td><td>it does not work</td><td>shows 'go' when it sees a red ball</td></tr><tr><td>Expected</td><td>it should work</td><td>'stop'</td></tr><tr><td>Evidence</td><td>I think it is the camera</td><td>stage 'camera' fails: red and blue are swapped</td></tr><tr><td>Cause</td><td>something with colors</td><td>the camera delivers blue-green-red</td></tr><tr><td>Fix and proof</td><td>now it works</td><td><code>raw[:, :, ::-1]</code>, all four tests pass</td></tr></table>
+<p>Two questions before you change anything: <strong>Can I repeat it?</strong> And: <strong>What changed since it worked the last time?</strong></p>
+<h2 id="s2">2 · Read the log like a detective <span class="tag code">code</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A log is a table with the time in the first column. Ask it precise questions, and let Python search.</p><p class="ex"><b>Example.</b> A security video of 24 hours. You do not watch all of it. You search for the moments when the door moved.</p></div>
+<p>Three questions find most robot problems:</p>
+<ol><li><strong>Was the robot blind?</strong> Look for large gaps between two rows</li><li><strong>Did it break its own rule?</strong> Look for rows where the condition was true and the action was different</li><li><strong>Is a value impossible?</strong> A chair does not jump from 80 cm to 999 cm and back in 0.1 s</li></ol>
+<pre><code>gaps   = [b["t"] for a, b in zip(rows, rows[1:]) if b["t"] - a["t"] &gt; 0.3]
+broken = [r["t"] for r in rows if r["distance"] &lt; 20 and r["action"] == "drive"]</code></pre>
+<p><strong>Use the log to improve, too.</strong> If the robot often reacts at 13.1 cm but you wanted 10, the log tells you how early to start. That is an improvement by data, not by feeling.</p>
+<div class="demo"><h3>Demo · Ask the log</h3><p>The orange line is the measured distance. Move the time and read the row. Find the blind moment, the ghost, and the broken rule (it must stop below 20 cm).</p><div id="d2"></div></div>
+<h2 id="s3">3 · Faults of the world, faults of the program <span class="tag concept">concept</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Some faults come and go: light, battery, a loose screw. Others are always there: a wrong sign in the code. The first question separates them: does it happen every time?</p><p class="ex"><b>Example.</b> A car that never starts is easier to repair than a car that does not start on some Mondays.</p></div>
+<table class="cmp"><tr><th>Observation</th><th>Probably</th></tr><tr><td>Wrong every time, in the same way</td><td>program or calibration</td></tr><tr><td>Wrong from time to time</td><td>sensor, light, network, a loose part</td></tr><tr><td>Good in the morning, bad in the evening</td><td>battery, daylight</td></tr><tr><td>Good in the simulator, bad on the robot</td><td>calibration, camera, dead zone</td></tr><tr><td>Bad in the simulator too</td><td>your program. Repair it there first, it is faster</td></tr></table>
+<p>The simulator is your best debugging tool: it can repeat exactly the same run. <code>jl.connect(seed=7)</code> gives the same random errors every time.</p>
+<h2 id="s4">4 · Test each stage alone <span class="tag code">code</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Give every part an input for which you know the answer. If the answer is wrong, you have found the place.</p><p class="ex"><b>Example.</b> No sound from your speakers. Try the headphones: sound! So the music, the app and the computer are fine.</p></div>
+<pre><code>tests = [("camera", lambda: stage_camera(red_raw)[0, 0].tolist() == [200, 10, 20]),
+         ("detect", lambda: stage_detect(known_picture) is not None),
+         ("name",   lambda: stage_name(known_crop) == "shoe"),
+         ("decide", lambda: stage_decide("red") == "stop")]</code></pre>
+<p>This works only if your program <strong>has</strong> stages: small functions with one clear input and one clear output. A single function with 200 lines cannot be tested in parts. Good structure is not decoration. It is the door for your own repair work.</p>
+<p>Keep the tests, and run them after every change. An old bug that comes back is called a regression, and it is embarrassing in front of an audience.</p>
+<div class="demo"><h3>Demo · Find the broken part</h3><p>Sixteen parts in a chain, one is broken. A test tells you whether the signal is still good after this part. Choose where to test. How few tests do you need?</p><div id="d4"></div></div>
+<h2 id="s5">5 · Break it on purpose <span class="tag practice">practice</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Put a bug into a healthy program and see whether your tests find it. If they do not, you have learned something about your tests.</p><p class="ex"><b>Example.</b> A fire drill. There is no fire, but afterwards you know which door is locked.</p></div>
+<p>Good bugs for your assignment. Each one is small, realistic, and has a clear symptom:</p>
+<table class="cmp"><tr><th>Bug</th><th>Symptom</th><th>Found by</th></tr><tr><td>red and blue swapped</td><td>wrong or no recognition</td><td>known picture for the camera stage</td></tr><tr><td>two labels swapped</td><td>waves at the chair</td><td>known crop for the name stage</td></tr><tr><td>formula upside down</td><td>drives far too much or not at all</td><td>known width for the distance stage</td></tr><tr><td><code>&lt;</code> in place of <code>&gt;</code></td><td>does the opposite</td><td>table of cases for the decision</td></tr><tr><td>centimeters and inches mixed</td><td>always wrong by the factor 2.54</td><td>compare with a ruler</td></tr></table>
+<p>Write the symptom first, as if you did not know the cause. Then let another team read it. Can they find it?</p>
+<h2 id="s6">6 · Better, or just lucky? <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>With few trials luck is stronger than quality. An interval shows honestly how much you know.</p><p class="ex"><b>Example.</b> Flip a coin four times: heads, heads, heads, heads. Is it a magic coin? Flip it forty times.</p></div>
+<p><strong>Before</strong> the experiment write down what a success is. After the experiment everybody finds reasons why a failure does not count.</p>
+<p>The Wilson interval is good for small numbers of trials. You find it as a function in our library of examples: <code>interval(rate, n)</code>.</p>
+<p>If the intervals of two versions do not overlap, the difference is real. If they overlap, you do not know yet. 'I do not know yet' is a good scientific sentence.</p>
+<div class="demo"><h3>Demo · Trials and certainty</h3><p>Your robot was successful in this share of the trials. The bar shows where the true rate probably is.</p><div id="d6"></div></div>
+<h2 id="s7">7 · One change at a time <span class="tag practice">practice</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>If you change the light, the speed and the model together, and it becomes better, you do not know why. And if it becomes worse, you do not know either.</p><p class="ex"><b>Example.</b> You take three medicines on the same day, and you feel better. Which one do you buy next time?</p></div>
+<p>A small protocol is enough:</p>
+<table class="cmp"><tr><th>Version</th><th>The one change</th><th>Trials</th><th>Success</th><th>Interval</th></tr><tr><td>A</td><td>as it was</td><td>40</td><td>35%</td><td>22 to 50%</td></tr><tr><td>B</td><td>trim 1.10</td><td>40</td><td>2%</td><td>0 to 13%</td></tr><tr><td>C</td><td>trim 1.10 <strong>and</strong> new speed</td><td>40</td><td>95%</td><td>83 to 99%</td></tr></table>
+<p>This table comes from our Week 14 activity, and it tells a small story. The trim alone made everything worse, because the robot became faster and drove too far. Only together with a new calibration it was better. Without version B you would never have understood it.</p>
+<h2 id="s8">8 · Hand, chair, shoe: the project of this topic <span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Three objects that are different for a robot in one important way: one of them is alive.</p><p class="ex"><b>Example.</b> You push a chair away with your foot. You do not do that with a hand.</p></div>
+<table class="cmp"><tr><th>Sees</th><th>Does</th><th>Think about</th></tr><tr><td>chair</td><td>goes back</td><td>how far is safe behind the robot?</td></tr><tr><td>hand</td><td>waves, then comes a little closer</td><td>needs more confidence, because it is a person</td></tr><tr><td>shoe</td><td>comes slowly, stops, taps it with the arm</td><td>test it first with an empty shoe</td></tr><tr><td>not sure</td><td>stays where it is, and writes a line into the log</td><td>this is a feature, not a failure</td></tr></table>
+<p>The numbers do not have to be the same for all objects. For a hand you may ask for 90 percent, for a chair 60 percent is enough. Such a decision is not about technology. It is about responsibility, and it leads to Topic 8.</p>
+<h2>Use it in class</h2><p>These notes prepare the activities. The same files run in the <a href="../Simulator/Robot_Simulator.html">browser simulator</a>, on your laptop, and on the robot.</p><table class='cmp'><tr><th>When</th><th>Activity</th><th>Files</th></tr><tr><td>Week 13 Tuesday</td><td>Read the black box</td><td><a href="../Simulator/Robot_Simulator.html?program=w13_tue_read_the_black_box.py">open in the simulator</a> · <a href="../inclass/w13_tue_read_the_black_box.py" download>download</a></td></tr><tr><td>Week 13 Thursday</td><td>Break it on purpose: find a bug in four tests</td><td><a href="../Simulator/Robot_Simulator.html?program=w13_thu_break_it_on_purpose.py">open in the simulator</a> · <a href="../inclass/w13_thu_break_it_on_purpose.py" download>download</a></td></tr><tr><td>Week 14 Tuesday</td><td>One change at a time: better, or just lucky?</td><td><a href="../Simulator/Robot_Simulator.html?program=w14_tue_one_change_at_a_time.py">open in the simulator</a> · <a href="../inclass/w14_tue_one_change_at_a_time.py" download>download</a></td></tr><tr><td>Week 14 Thursday</td><td>Hand, chair, shoe: three things, one robot</td><td><a href="../Simulator/Robot_Simulator.html?program=w14_thu_hand_chair_shoe.py">open in the simulator</a> · <a href="../inclass/w14_thu_hand_chair_shoe.py" download>download</a></td></tr></table>
+<p>The complete example project of this topic is <a href="https://github.com/isac-artzi/Resources-for-AI-courses/tree/main/Introduction%20to%20Robotics/Project%20Templates/Topic_7_bug-hunter">Bug Hunter</a>: hand, chair, shoe. Plus a self-test that finds an injected bug.</p>
+<div class="callout"><strong>A question about responsibility.</strong> You find a bug on the evening before the demo. It appears in one of twenty runs, and nobody else knows about it. What do you do, and whom do you tell? Most accidents in the history above had somebody who knew, and did not feel free to speak.</div>
+<div class="nav"><a href="../Topic_6_-_Training_a_Shape_Model/Lecture_Notes_Topic_6_Training_a_Shape_Model.html">← Topic 6</a><a href="Exercises_Topic_7_Debugging_and_Optimizing.html">Practice exercises →</a></div></div>
+<script src="../assets/demo.js"></script>
+<script>
+demo("d2",[["k", "row", 0, 99, 1, 10]],290,(v,g,W,H)=>{const r=g.rng(2),R=[];let d=100,t=0;for(let i=0;i<100;i++){t+=i==33?1.1:.1;const m=i==58?999:d+g.gauss(r)*.6,go=(i>=84&&i<89)?1:m>20;R.push([t,m,go?"drive":"stop"]);d=Math.max(12,d-(go?1.05:0))}const X=q=>40+q*(W-60)/11.2,Y=q=>H-24-Math.min(q,120)*(H-50)/120;g.line(40,Y(20),W-20,Y(20),"#2E7D4F",2,[6,5]);R.forEach((q,i)=>{if(i)g.line(X(R[i-1][0]),Y(R[i-1][1]),X(q[0]),Y(q[1]),"#c2571a",2);g.dot(X(q[0]),Y(q[1]),2.4,"#c2571a")});const q=R[v.k];g.line(X(q[0]),16,X(q[0]),H-20,"#1F4E79",2);g.dot(X(q[0]),Y(q[1]),6,"#1F4E79");const gap=v.k?q[0]-R[v.k-1][0]:0;return `row ${v.k}:  t = <b>${q[0].toFixed(1)} s</b>, distance <b>${q[1].toFixed(1)} cm</b>, action <b>${q[2]}</b>, ${gap.toFixed(1)} s since the last row.`+(gap>.3?" <b>It was blind.</b>":"")+(q[1]>200?" <b>A ghost.</b>":"")+(q[1]<20&&q[2]=="drive"?" <b>It broke its rule.</b>":"")});
+demo("d4",[["p", "test after part", 1, 16, 1, 8], ["s", "new puzzle", 1, 30, 1, 1]],130,(v,g,W,H)=>{const r=g.rng(v.s*77+3);r();const bad=1+Math.floor(r()*16),c=(W-60)/16;for(let i=1;i<=16;i++){g.rect(30+(i-1)*c,60,c-6,46,i==v.p?"#1F4E79":"#E0E5EB");g.text(i,30+(i-1)*c+c/2-12,90,i==v.p?"#fff":"#555",15)}const ok=v.p<bad;g.arrow(30+v.p*c-3,56,30+v.p*c-3,24,ok?"#2E7D4F":"#C00000",4);g.text(ok?"signal good":"signal broken",Math.min(W-130,Math.max(20,30+v.p*c-50)),18,ok?"#2E7D4F":"#C00000",15);return ok?`Good after part ${v.p}. So the broken part comes <b>later</b>: ${v.p+1} to 16.`:`Broken after part ${v.p}. So the broken part is <b>1 to ${v.p}</b>. Test in the middle of what is left.`});
+demo("d6",[["p", "success (%)", 0, 100, 5, 80], ["n", "trials", 3, 200, 1, 10]],140,(v,g,W,H)=>{const k=Math.round(v.p*v.n/100),p=k/v.n,z=1.96,n=v.n,D=1+z*z/n,m=(p+z*z/2/n)/D,h=z*Math.sqrt(p*(1-p)/n+z*z/4/n/n)/D,X=q=>50+q*(W-100);g.line(50,90,W-50,90,"#B8C2CB",3);for(let i=0;i<=10;i++){g.line(X(i/10),84,X(i/10),96,"#B8C2CB",2);if(i%2==0)g.text(i*10+"%",X(i/10)-14,120,"#555",14)}const a=Math.max(0,m-h),b=Math.min(1,m+h);g.rect(X(a),74,X(b)-X(a),32,"#a9c3d8");g.dot(X(p),90,9,"#c2571a");return `${k} of ${n} successful. The true rate is probably between <b>${(100*a).toFixed(0)}%</b> and <b>${(100*b).toFixed(0)}%</b>.`});
+</script>
+</body>
+</html>

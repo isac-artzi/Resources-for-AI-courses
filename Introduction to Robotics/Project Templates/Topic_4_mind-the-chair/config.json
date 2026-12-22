@@ -1,0 +1,11 @@
+{
+  "wall_stop_cm": 20,
+  "chair_back_cm": 10,
+  "chair_reaction_margin_cm": 3,
+  "shoe_keep_cm": 30,
+  "kp": 0.25,
+  "cruise": 0.25,
+  "sure": 0.7,
+  "chair_width_cm": 12.0,
+  "shoe_width_cm": 14.0
+}

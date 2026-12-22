@@ -6,10 +6,11 @@
 [![Intro to ML](https://img.shields.io/badge/Open-Intro%20to%20ML-2a3aa6?style=for-the-badge)](https://isac-artzi.github.io/Resources-for-AI-courses/intro-to-machine-learning/)
 [![NLP](https://img.shields.io/badge/Open-NLP-3b4fd8?style=for-the-badge)](https://isac-artzi.github.io/Resources-for-AI-courses/natural-language-processing/)
 [![Reinforcement Learning](https://img.shields.io/badge/Open-Reinforcement%20Learning-0f8b8d?style=for-the-badge)](https://isac-artzi.github.io/Resources-for-AI-courses/reinforcement-learning/)
+[![Robotics](https://img.shields.io/badge/Open-Robotics-1f4e5f?style=for-the-badge)](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/)
 [![Compiler Design](https://img.shields.io/badge/Open-Compiler%20Design-c2334d?style=for-the-badge)](https://isac-artzi.github.io/Resources-for-AI-courses/principles-of-compiler-design/)
 [![R-Pi Workshop](https://img.shields.io/badge/Open-R--Pi%20AI%20Camera-b26a00?style=for-the-badge)](https://isac-artzi.github.io/Resources-for-AI-courses/r-pi-with-ai-camera-workshop/)
 
-A collection of teaching resources. The repository holds **five courses** and a
+A collection of teaching resources. The repository holds **six courses** and a
 **hardware workshop**, each with its own tutorials and hands-on resources, plus a
 course-agnostic survey of cloud deployment architectures:
 
@@ -19,6 +20,7 @@ course-agnostic survey of cloud deployment architectures:
 | 📗 **[Intro to Machine Learning](#intro-to-machine-learning)** | Course tutorials **and single-tier project templates** (Streamlit + SQLite + pandas + scikit-learn) covering the classical ML toolkit. |
 | 📕 **[Natural Language Processing](#natural-language-processing)** | Course lecture notes, exercises, and **starter skeletons** on the same three-cloud stack — infrastructure finished, the NLP layer left to build. |
 | 📙 **[Reinforcement Learning](#reinforcement-learning)** | Course tutorials, exercises, and **complete agent templates** on a two-cloud, three-tier stack — train in PyTorch, serve in NumPy. |
+| 🤖 **[Introduction to Robotics](#introduction-to-robotics)** | Lecture notes, 30 in-class activities, **eight complete projects** and a **browser robot simulator**. The same Python file runs in the browser, on a laptop, and on a real JETANK robot. |
 | ⚙️ **[Principles of Compiler Design](#principles-of-compiler-design)** | Six compilers, each the previous one with a new language feature threaded through all six phases — plus starter code for every topic. |
 | 🔬 **[R-Pi AI Camera Workshop](#r-pi-ai-camera-workshop)** | An eight-topic hardware workshop: capture, streaming, on-camera inference, and recording on a Raspberry Pi AI Camera. |
 | ☁️ **[Cloud Deployment](#cloud-deployment-survey)** | A survey of different deployment stacks (Azure, Vercel, Render, Railway, TF.js). Not tied to any one course. |
@@ -356,6 +358,29 @@ Every template ships the same six standing endpoints (`/act`, `/rollout`,
 
 ---
 
+## Introduction to Robotics
+
+**[▶ Open the course](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/)** · **[▶ Open the robot simulator](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Simulator/Robot_Simulator.html)**
+
+The [`Introduction to Robotics/`](./Introduction%20to%20Robotics) course builds one robot in eight steps around a single loop: sense, think, act.
+
+- **[`Tutorials/`](./Introduction%20to%20Robotics/Tutorials)** - lecture notes, exercises, one-idea pages, the browser simulator, and 30 in-class starter files
+- **[`Project Templates/`](./Introduction%20to%20Robotics/Project%20Templates)** - eight complete, tested projects, one per topic
+- **[`jetank_lab.py`](./Introduction%20to%20Robotics/Tutorials/inclass/jetank_lab.py)** - one small library with two bodies: a simulated robot and the real Waveshare JETANK
+
+| Topic | Subject | Weeks | Pages | Project |
+|---|---|---|---|---|
+| 1 | First Contact and System Check | 1-2 | [Big idea](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Big_Idea/Topic_1_Big_Idea.html) · [Lecture notes](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_1_-_First_Contact/Lecture_Notes_Topic_1_First_Contact.html) · [Exercises](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_1_-_First_Contact/Exercises_Topic_1_First_Contact.html) | [First Contact](./Introduction%20to%20Robotics/Project%20Templates/Topic_1_first-contact) |
+| 2 | Movement and Control | 3-4 | [Big idea](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Big_Idea/Topic_2_Big_Idea.html) · [Lecture notes](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_2_-_Movement_and_Control/Lecture_Notes_Topic_2_Movement_and_Control.html) · [Exercises](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_2_-_Movement_and_Control/Exercises_Topic_2_Movement_and_Control.html) | [Route Runner](./Introduction%20to%20Robotics/Project%20Templates/Topic_2_route-runner) |
+| 3 | Sensors: From Light to Numbers to Action | 5-6 | [Big idea](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Big_Idea/Topic_3_Big_Idea.html) · [Lecture notes](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_3_-_Sensors/Lecture_Notes_Topic_3_Sensors.html) · [Exercises](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_3_-_Sensors/Exercises_Topic_3_Sensors.html) | [See and React](./Introduction%20to%20Robotics/Project%20Templates/Topic_3_see-and-react) |
+| 4 | Artificial Intelligence in Robotics | 7-8 | [Big idea](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Big_Idea/Topic_4_Big_Idea.html) · [Lecture notes](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_4_-_AI_in_Robotics/Lecture_Notes_Topic_4_AI_in_Robotics.html) · [Exercises](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_4_-_AI_in_Robotics/Exercises_Topic_4_AI_in_Robotics.html) | [Mind the Chair](./Introduction%20to%20Robotics/Project%20Templates/Topic_4_mind-the-chair) |
+| 5 | Color, Confidence and Speed | 9-10 | [Big idea](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Big_Idea/Topic_5_Big_Idea.html) · [Lecture notes](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_5_-_Color_and_AI_in_the_Loop/Lecture_Notes_Topic_5_Color_and_AI_in_the_Loop.html) · [Exercises](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_5_-_Color_and_AI_in_the_Loop/Exercises_Topic_5_Color_and_AI_in_the_Loop.html) | [Traffic Light](./Introduction%20to%20Robotics/Project%20Templates/Topic_5_traffic-light) |
+| 6 | Train Your Own Model: Shapes | 11-12 | [Big idea](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Big_Idea/Topic_6_Big_Idea.html) · [Lecture notes](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_6_-_Training_a_Shape_Model/Lecture_Notes_Topic_6_Training_a_Shape_Model.html) · [Exercises](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_6_-_Training_a_Shape_Model/Exercises_Topic_6_Training_a_Shape_Model.html) | [Shape Dancer](./Introduction%20to%20Robotics/Project%20Templates/Topic_6_shape-dancer) |
+| 7 | Debugging and Optimizing | 13-14 | [Big idea](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Big_Idea/Topic_7_Big_Idea.html) · [Lecture notes](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_7_-_Debugging_and_Optimizing/Lecture_Notes_Topic_7_Debugging_and_Optimizing.html) · [Exercises](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_7_-_Debugging_and_Optimizing/Exercises_Topic_7_Debugging_and_Optimizing.html) | [Bug Hunter](./Introduction%20to%20Robotics/Project%20Templates/Topic_7_bug-hunter) |
+| 8 | Final Demonstration, Reflection and Ethics | 15 | [Big idea](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Big_Idea/Topic_8_Big_Idea.html) · [Lecture notes](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_8_-_Demonstration_and_Ethics/Lecture_Notes_Topic_8_Demonstration_and_Ethics.html) · [Exercises](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Topic_8_-_Demonstration_and_Ethics/Exercises_Topic_8_Demonstration_and_Ethics.html) | [Final Demo](./Introduction%20to%20Robotics/Project%20Templates/Topic_8_final-demo) |
+
+---
+
 ## Principles of Compiler Design
 
 Six compilers in one semester: each topic takes the previous compiler and threads a new language
@@ -664,6 +689,8 @@ Resources-for-AI-courses/
 │   │   ├── Topic_6_tagwise/          # Part-of-speech tagging
 │   │   └── Topic_7_askmydocs/        # RAG Q&A (Supabase pgvector)
 │   └── Tutorials/                    # Lecture notes + exercises (Topics 1-7)
+│
+├── Introduction to Robotics/          # 🤖 Course: simulator, activities, projects, tutorials
 │
 ├── Reinforcement Learning/            # 📙 Course: agent templates + tutorials
 │   ├── Project templates/            # Streamlit + FastAPI + Supabase, NumPy serving

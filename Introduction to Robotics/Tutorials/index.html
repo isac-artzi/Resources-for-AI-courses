@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Introduction to Robotics</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f4;color:#1d2b33;font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color-scheme:light}
+main{max-width:940px;margin:0 auto;padding:26px 20px 60px}h1{font-size:34px;line-height:1.2;margin:.25em 0 .3em;color:#1f4e5f}h2{font-size:21px;color:#1f4e5f;margin:0 0 .2em}
+a{color:#a5450f}.crumb{font-size:14px}.big{font-size:20px;border-left:5px solid #c2571a;padding:4px 0 4px 16px;margin:18px 0}
+.card{background:#fff;border:1px solid #ddd6ca;border-radius:12px;padding:16px 20px;margin:14px 0}.card p{margin:.3em 0}.w{color:#5d6b73;font-size:15px;font-weight:400}
+.go{display:inline-block;background:#1f4e5f;color:#fff;text-decoration:none;border-radius:8px;padding:9px 16px;font-weight:600}code{background:#f3efe7;border-radius:4px;padding:1px 5px;font-size:15px}
+footer{color:#5d6b73;font-size:14px;margin-top:40px;border-top:1px solid #ddd6ca;padding-top:12px}
+</style>
+</head>
+<body><main>
+<div class="crumb"><a href="../">Resources for AI Courses</a></div>
+<h1>Introduction to Robotics</h1>
+<p class="big">Eight topics, thirty activities, one robot. It <b>senses</b>, <b>thinks</b> and <b>acts</b>, and every topic makes one part of this loop stronger. What you write in Week 3 is still running in Week 15.</p>
+<div class="card"><h2>Three ways to run every program</h2>
+<p><a class="go" href="Simulator/Robot_Simulator.html">Open the browser simulator</a></p>
+<p>Nothing to install. All thirty activities are in its menu, and online students can do the whole course with it.</p>
+<p><b>Your laptop:</b> <code>pip install numpy pillow matplotlib</code>, then <code>python your_file.py</code></p>
+<p><b>The real robot</b> (Waveshare JETANK): upload your file and <a href="inclass/jetank_lab.py" download>jetank_lab.py</a>. The same file, no changes.</p></div>
+<div id="topics"></div>
+<footer>Created by Isac Artzi</footer>
+</main>
+<script>
+const REPO = "https://github.com/isac-artzi/Resources-for-AI-courses/tree/main/Introduction%20to%20Robotics/Project%20Templates/";
+const TOPICS = [
+  ["First_Contact", "First Contact and System Check", "Weeks 1-2", "What makes a machine a robot?", "first-contact", "First Contact"],
+  ["Movement_and_Control", "Movement and Control", "Weeks 3-4", "How does a robot know how far it drove?", "route-runner", "Route Runner"],
+  ["Sensors", "Sensors: From Light to Numbers to Action", "Weeks 5-6", "How can one eye measure a distance?", "see-and-react", "See and React"],
+  ["AI_in_Robotics", "Artificial Intelligence in Robotics", "Weeks 7-8", "Who finds the rule: you, or the data?", "mind-the-chair", "Mind the Chair"],
+  ["Color_and_AI_in_the_Loop", "Color, Confidence and Speed", "Weeks 9-10", "How can a robot trust what it sees?", "traffic-light", "Traffic Light"],
+  ["Training_a_Shape_Model", "Train Your Own Model: Shapes", "Weeks 11-12", "How does a machine learn a shape that nobody described?", "shape-dancer", "Shape Dancer"],
+  ["Debugging_and_Optimizing", "Debugging and Optimizing", "Weeks 13-14", "The robot does something wrong. Where do you look first?", "bug-hunter", "Bug Hunter"],
+  ["Demonstration_and_Ethics", "Final Demonstration, Reflection and Ethics", "Week 15", "The robot can do it. Should it?", "final-demo", "Final Demo"]
+];
+document.getElementById("topics").innerHTML = TOPICS.map(([file, name, weeks, question, slug, project], i) => {
+  const n = i + 1, folder = `Topic_${n}_-_${file}`;
+  return `<section class="card"><h2>Topic ${n}: ${name} <span class="w">${weeks}</span></h2><p><em>${question}</em></p>
+<p><a href="Big_Idea/Topic_${n}_Big_Idea.html">Big idea</a> · <a href="${folder}/Lecture_Notes_Topic_${n}_${file}.html">Lecture notes and activities</a> · <a href="${folder}/Exercises_Topic_${n}_${file}.html">Exercises</a> · <a href="${REPO}Topic_${n}_${slug}">Project: ${project}</a></p></section>`;
+}).join("");
+</script>
+</body>
+</html>
