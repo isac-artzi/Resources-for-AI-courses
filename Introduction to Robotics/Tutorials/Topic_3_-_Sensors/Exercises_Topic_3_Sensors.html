@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 3 Exercises · Sensors: From Light to Numbers to Action</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  margin: 0; background: #F7F9FC; color: #1A1A1A; line-height: 1.6;
+}
+.container { max-width: 940px; margin: 24px auto 48px; background: white;
+  padding: 32px 48px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 8px; }
+.brand { color: #888; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; }
+h1 { color: #1F4E79; font-size: 1.9em; border-bottom: 3px solid #1F4E79;
+     padding-bottom: 10px; margin: 6px 0 8px; }
+.subtitle { color: #555; font-style: italic; margin-bottom: 24px; }
+.score { position: sticky; top: 0; background: white; padding: 10px 14px;
+         border: 1px solid #E0E5EB; border-radius: 8px; margin-bottom: 12px;
+         color: #1F4E79; font-weight: 600; z-index: 10;
+         display: flex; justify-content: space-between; align-items: center; }
+.score .bar { background: #E0E5EB; border-radius: 999px; height: 8px;
+              width: 240px; overflow: hidden; }
+.score .bar > div { background: #1F4E79; height: 100%; transition: width 0.3s; }
+.exercise { border: 1px solid #E0E5EB; border-radius: 8px; padding: 22px 26px;
+            margin: 22px 0; background: #FCFDFE; }
+.exercise h3 { margin: 0 0 4px; color: #1F4E79; font-size: 1.1em; }
+.exercise .qtype { color: #888; font-size: 0.8em; text-transform: uppercase;
+                   letter-spacing: 0.05em; margin-bottom: 14px; }
+.stem { margin-bottom: 14px; }
+.stem code { font-family: "SF Mono", Consolas, Monaco, monospace;
+             background: #F2F4F7; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+pre { background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+      overflow-x: auto; border-left: 4px solid #1F4E79;
+      font-family: "SF Mono", Consolas, Monaco, monospace; font-size: 0.92em; }
+.options { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+.options label { cursor: pointer; padding: 10px 14px; background: white;
+                 border: 1px solid #D0D8E0; border-radius: 6px; transition: border-color 0.15s; }
+.options label:hover { border-color: #1F4E79; background: #F7FAFC; }
+.options input[type="radio"] { margin-right: 10px; }
+.numeric-row { display: flex; gap: 12px; align-items: center; margin: 10px 0 14px; }
+.numeric-row input { padding: 8px 12px; border: 1px solid #D0D8E0; border-radius: 6px;
+                     font-family: inherit; font-size: 1em; width: 160px; }
+button { background: #1F4E79; color: white; border: 0; padding: 9px 18px;
+         border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.95em; }
+button:hover { background: #2D5C8C; }
+button.secondary { background: #E0E5EB; color: #1A1A1A; }
+button.secondary:hover { background: #CFD7DF; }
+button:disabled { background: #B8C2CB; cursor: not-allowed; }
+.feedback { padding: 12px 16px; border-radius: 6px; margin-top: 10px;
+            font-size: 0.95em; display: none; }
+.feedback.show { display: block; }
+.feedback.correct { background: #E8F5E9; border-left: 4px solid #2E7D32; color: #1B5E20; }
+.feedback.incorrect { background: #FDECEA; border-left: 4px solid #C00000; color: #6E1414; }
+.feedback strong { display: block; margin-bottom: 4px; }
+.help { color: #777; font-size: 0.85em; margin-top: 6px; }
+.nav { display: flex; justify-content: space-between; margin-top: 36px;
+       padding-top: 16px; border-top: 1px solid #E0E5EB; font-size: 0.9em; }
+.nav a { color: #1F4E79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; } .container { padding: 20px 16px; margin: 0; } canvas { max-width: 100%; height: auto; } }
+</style>
+</head>
+<body>
+<div class="container"><div class="brand">Introduction to Robotics · Practice exercises</div><h1>Topic 3: Sensors: From Light to Numbers to Action</h1><p class="subtitle">Ten questions with instant feedback. Do them after class, before the next activity. If you miss more than two, go back to the lecture notes.</p><div class="score"><span id="scoreText">Score: 0 / 10</span><div class="bar"><div id="scoreBar" style="width:0%"></div></div></div>
+<div class="exercise" data-q="1"><div class="qtype">Calculate</div><h3>Question 1</h3><div class="stem">How many numbers are in a picture with 224 rows, 224 columns and 3 colors?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 1"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="2"><div class="qtype">Choose one</div><h3>Question 2</h3><div class="stem">Where is the pixel <code>picture[0, 0]</code>?</div>
+<div class="options"><label><input type="radio" name="q2" value="0"> In the middle</label><label><input type="radio" name="q2" value="1"> In the lower left corner</label><label><input type="radio" name="q2" value="2"> In the upper left corner</label><label><input type="radio" name="q2" value="3"> In the upper right corner</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="3"><div class="qtype">Calculate</div><h3>Question 3</h3><div class="stem">A 7 cm ball covers 35 pixels. The focal length is 160 pixels. How far away is it (cm)?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 3"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="4"><div class="qtype">Calculate</div><h3>Question 4</h3><div class="stem">A 10 cm card stands 20 cm away and covers 80 pixels. What is the focal length (pixels)?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 4"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="5"><div class="qtype">Calculate</div><h3>Question 5</h3><div class="stem">How many cm are 6 inches? (1 inch = 2.54 cm)</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 5"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="6"><div class="qtype">Choose one</div><h3>Question 6</h3><div class="stem">The object is cut off at the left border of the picture. The computed distance is then ...</div>
+<div class="options"><label><input type="radio" name="q6" value="0"> correct</label><label><input type="radio" name="q6" value="1"> too small</label><label><input type="radio" name="q6" value="2"> too large</label><label><input type="radio" name="q6" value="3"> zero</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="7"><div class="qtype">Calculate</div><h3>Question 7</h3><div class="stem">What is the median of 40, 41, 9, 40, 39?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 7"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="8"><div class="qtype">Calculate</div><h3>Question 8</h3><div class="stem">What is the mean of the same five numbers?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 8"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="9"><div class="qtype">Choose one</div><h3>Question 9</h3><div class="stem">The robot drives 10 cm/s, and your filter needs 0.4 s longer. What does it cost?</div>
+<div class="options"><label><input type="radio" name="q9" value="0"> Nothing</label><label><input type="radio" name="q9" value="1"> 4 cm of driving before it reacts</label><label><input type="radio" name="q9" value="2"> 0.4 cm</label><label><input type="radio" name="q9" value="3"> The battery</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="10"><div class="qtype">Choose one</div><h3>Question 10</h3><div class="stem">Why does the robot need the state DONE?</div>
+<div class="options"><label><input type="radio" name="q10" value="0"> To save the log</label><label><input type="radio" name="q10" value="1"> Because Python needs three states</label><label><input type="radio" name="q10" value="2"> So that it does not react again while the object is still there</label><label><input type="radio" name="q10" value="3"> To drive faster</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="nav"><a href="Lecture_Notes_Topic_3_Sensors.html">← Lecture notes</a><a href="../Topic_4_-_AI_in_Robotics/Lecture_Notes_Topic_4_AI_in_Robotics.html">Topic 4 →</a></div></div>
+<script>
+const KEY={"1": {"type": "numeric", "accept": 150528, "tol": 1.000000001, "ok": "224 x 224 x 3 = 150,528.", "no": "Multiply all three."}, "2": {"type": "mc", "accept": "2", "ok": "Row 0 is the top, column 0 is the left side.", "no": "Rows are counted from the top."}, "3": {"type": "numeric", "accept": 32, "tol": 0.200000001, "ok": "7 * 160 / 35 = 32 cm.", "no": "distance = real width * focal / pixels"}, "4": {"type": "numeric", "accept": 160, "tol": 0.500000001, "ok": "80 * 20 / 10 = 160.", "no": "focal = pixels * distance / real width"}, "5": {"type": "numeric", "accept": 15.24, "tol": 0.020000001, "ok": "6 x 2.54 = 15.24.", "no": "Multiply by 2.54."}, "6": {"type": "mc", "accept": "2", "ok": "Fewer pixels look like a larger distance.", "no": "Does the program count more pixels, or fewer?"}, "7": {"type": "numeric", "accept": 40, "tol": 0.010000001, "ok": "Sorted: 9, 39, 40, 40, 41. The middle one is 40.", "no": "Sort them first."}, "8": {"type": "numeric", "accept": 33.8, "tol": 0.050000001, "ok": "169 / 5 = 33.8. The ghost 9 pulled it down.", "no": "Add all, divide by 5."}, "9": {"type": "mc", "accept": "1", "ok": "10 cm/s x 0.4 s = 4 cm.", "no": "distance = speed x time"}, "10": {"type": "mc", "accept": "2", "ok": "Without it, every loop would see the object and start the reaction again.", "no": "What would happen in the next loop, when the ball is still at 12 cm?"}}, solved=new Set();
+document.querySelectorAll(".exercise").forEach(ex=>{const id=+ex.dataset.q,k=KEY[id],fb=ex.querySelector("[data-feedback]"),btn=ex.querySelector("[data-check]");
+const show=(ok,t,m)=>{fb.className="feedback show "+(ok?"correct":"incorrect");fb.innerHTML="<strong>"+t+"</strong>"+m};
+const check=()=>{let ok;if(k.type=="numeric"){const x=parseFloat(ex.querySelector("[data-input]").value);if(Number.isNaN(x))return show(false,"Please enter a number.","");ok=Math.abs(x-k.accept)<=k.tol}else{const p=ex.querySelector("input:checked");if(!p)return show(false,"Please choose an answer.","");ok=p.value==k.accept}
+if(ok){show(true,"Correct.",k.ok);solved.add(id);btn.disabled=true;document.getElementById("scoreText").textContent=`Score: ${solved.size} / 10`;document.getElementById("scoreBar").style.width=solved.size*10+"%"}else show(false,"Not yet.","Hint: "+k.no)};
+btn.onclick=check;const inp=ex.querySelector("[data-input]");if(inp)inp.onkeydown=e=>{if(e.key=="Enter")check()}});
+</script>
+</body>
+</html>

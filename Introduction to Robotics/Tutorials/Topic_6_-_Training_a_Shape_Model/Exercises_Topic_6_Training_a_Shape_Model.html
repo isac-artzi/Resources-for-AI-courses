@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 6 Exercises · Train Your Own Model: Shapes</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  margin: 0; background: #F7F9FC; color: #1A1A1A; line-height: 1.6;
+}
+.container { max-width: 940px; margin: 24px auto 48px; background: white;
+  padding: 32px 48px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 8px; }
+.brand { color: #888; font-size: 0.85em; letter-spacing: 0.05em; text-transform: uppercase; }
+h1 { color: #1F4E79; font-size: 1.9em; border-bottom: 3px solid #1F4E79;
+     padding-bottom: 10px; margin: 6px 0 8px; }
+.subtitle { color: #555; font-style: italic; margin-bottom: 24px; }
+.score { position: sticky; top: 0; background: white; padding: 10px 14px;
+         border: 1px solid #E0E5EB; border-radius: 8px; margin-bottom: 12px;
+         color: #1F4E79; font-weight: 600; z-index: 10;
+         display: flex; justify-content: space-between; align-items: center; }
+.score .bar { background: #E0E5EB; border-radius: 999px; height: 8px;
+              width: 240px; overflow: hidden; }
+.score .bar > div { background: #1F4E79; height: 100%; transition: width 0.3s; }
+.exercise { border: 1px solid #E0E5EB; border-radius: 8px; padding: 22px 26px;
+            margin: 22px 0; background: #FCFDFE; }
+.exercise h3 { margin: 0 0 4px; color: #1F4E79; font-size: 1.1em; }
+.exercise .qtype { color: #888; font-size: 0.8em; text-transform: uppercase;
+                   letter-spacing: 0.05em; margin-bottom: 14px; }
+.stem { margin-bottom: 14px; }
+.stem code { font-family: "SF Mono", Consolas, Monaco, monospace;
+             background: #F2F4F7; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; }
+pre { background: #F2F4F7; padding: 14px 18px; border-radius: 6px;
+      overflow-x: auto; border-left: 4px solid #1F4E79;
+      font-family: "SF Mono", Consolas, Monaco, monospace; font-size: 0.92em; }
+.options { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+.options label { cursor: pointer; padding: 10px 14px; background: white;
+                 border: 1px solid #D0D8E0; border-radius: 6px; transition: border-color 0.15s; }
+.options label:hover { border-color: #1F4E79; background: #F7FAFC; }
+.options input[type="radio"] { margin-right: 10px; }
+.numeric-row { display: flex; gap: 12px; align-items: center; margin: 10px 0 14px; }
+.numeric-row input { padding: 8px 12px; border: 1px solid #D0D8E0; border-radius: 6px;
+                     font-family: inherit; font-size: 1em; width: 160px; }
+button { background: #1F4E79; color: white; border: 0; padding: 9px 18px;
+         border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.95em; }
+button:hover { background: #2D5C8C; }
+button.secondary { background: #E0E5EB; color: #1A1A1A; }
+button.secondary:hover { background: #CFD7DF; }
+button:disabled { background: #B8C2CB; cursor: not-allowed; }
+.feedback { padding: 12px 16px; border-radius: 6px; margin-top: 10px;
+            font-size: 0.95em; display: none; }
+.feedback.show { display: block; }
+.feedback.correct { background: #E8F5E9; border-left: 4px solid #2E7D32; color: #1B5E20; }
+.feedback.incorrect { background: #FDECEA; border-left: 4px solid #C00000; color: #6E1414; }
+.feedback strong { display: block; margin-bottom: 4px; }
+.help { color: #777; font-size: 0.85em; margin-top: 6px; }
+.nav { display: flex; justify-content: space-between; margin-top: 36px;
+       padding-top: 16px; border-top: 1px solid #E0E5EB; font-size: 0.9em; }
+.nav a { color: #1F4E79; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; } .container { padding: 20px 16px; margin: 0; } canvas { max-width: 100%; height: auto; } }
+</style>
+</head>
+<body>
+<div class="container"><div class="brand">Introduction to Robotics · Practice exercises</div><h1>Topic 6: Train Your Own Model: Shapes</h1><p class="subtitle">Ten questions with instant feedback. Do them after class, before the next activity. If you miss more than two, go back to the lecture notes.</p><div class="score"><span id="scoreText">Score: 0 / 10</span><div class="bar"><div id="scoreBar" style="width:0%"></div></div></div>
+<div class="exercise" data-q="1"><div class="qtype">Calculate</div><h3>Question 1</h3><div class="stem">x = (1, 0, 1), w = (2, -5, -1), b = 0.5. What is the score z?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 1"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="2"><div class="qtype">Calculate</div><h3>Question 2</h3><div class="stem">z = 0. What does the sigmoid give?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 2"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="3"><div class="qtype">Choose one</div><h3>Question 3</h3><div class="stem">When is the loss the largest?</div>
+<div class="options"><label><input type="radio" name="q3" value="0"> Sure and right</label><label><input type="radio" name="q3" value="1"> Not sure</label><label><input type="radio" name="q3" value="2"> Sure and wrong</label><label><input type="radio" name="q3" value="3"> The model is small</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="4"><div class="qtype">Calculate</div><h3>Question 4</h3><div class="stem">p = 0.8, y = 1, x = 1. What is the slope (p - y) * x?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 4"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="5"><div class="qtype">Calculate</div><h3>Question 5</h3><div class="stem">w = 1.0, slope = 0.3, lr = 0.5. The new weight?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 5"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="6"><div class="qtype">Choose one</div><h3>Question 6</h3><div class="stem">The loss jumps up and down, and becomes larger. What do you change first?</div>
+<div class="options"><label><input type="radio" name="q6" value="0"> More pictures</label><label><input type="radio" name="q6" value="1"> A smaller learning rate</label><label><input type="radio" name="q6" value="2"> A larger learning rate</label><label><input type="radio" name="q6" value="3"> Another robot</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="7"><div class="qtype">Calculate</div><h3>Question 7</h3><div class="stem">Scores (0, 0, 0). What probability does each shape get? Two decimals.</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 7"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="8"><div class="qtype">Calculate</div><h3>Question 8</h3><div class="stem">How many degrees does the robot turn at each corner of a triangle?</div>
+<div class="numeric-row"><input type="number" step="any" data-input aria-label="Your answer to question 8"><button data-check>Check</button></div>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="9"><div class="qtype">Choose one</div><h3>Question 9</h3><div class="stem">All your circles are photographed on a blue table, and all squares on a white one. What is the danger?</div>
+<div class="options"><label><input type="radio" name="q9" value="0"> None</label><label><input type="radio" name="q9" value="1"> The model may learn the color of the table</label><label><input type="radio" name="q9" value="2"> The pictures are too large</label><label><input type="radio" name="q9" value="3"> The labels are wrong</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="exercise" data-q="10"><div class="qtype">Choose one</div><h3>Question 10</h3><div class="stem">You show a star to a model that knows three shapes. What happens?</div>
+<div class="options"><label><input type="radio" name="q10" value="0"> It says: star</label><label><input type="radio" name="q10" value="1"> It crashes</label><label><input type="radio" name="q10" value="2"> It gives one of its three shapes, perhaps very sure</label><label><input type="radio" name="q10" value="3"> It gives 0 percent for all</label></div><button data-check>Check</button>
+<div class="feedback" data-feedback aria-live="polite"></div></div>
+<div class="nav"><a href="Lecture_Notes_Topic_6_Training_a_Shape_Model.html">← Lecture notes</a><a href="../Topic_7_-_Debugging_and_Optimizing/Lecture_Notes_Topic_7_Debugging_and_Optimizing.html">Topic 7 →</a></div></div>
+<script>
+const KEY={"1": {"type": "numeric", "accept": 1.5, "tol": 0.010000001, "ok": "2 + 0 - 1 + 0.5 = 1.5.", "no": "Multiply pairs, add everything, then add b."}, "2": {"type": "numeric", "accept": 0.5, "tol": 0.001000001, "ok": "1 / (1 + 1) = 0.5: no idea.", "no": "e to the power of 0 is 1."}, "3": {"type": "mc", "accept": "2", "ok": "-log of a number close to 0 is very large.", "no": "What does the teacher dislike most?"}, "4": {"type": "numeric", "accept": -0.2, "tol": 0.001000001, "ok": "(0.8 - 1) * 1 = -0.2. Negative: the weight should grow.", "no": "Be careful with the sign."}, "5": {"type": "numeric", "accept": 0.85, "tol": 0.001000001, "ok": "1.0 - 0.5 * 0.3 = 0.85.", "no": "w - lr * slope"}, "6": {"type": "mc", "accept": "1", "ok": "The steps are too large and jump over the valley.", "no": "The ball jumps over the valley. What is too large?"}, "7": {"type": "numeric", "accept": 0.33, "tol": 0.010000001, "ok": "Equal scores share equally: 1/3.", "no": "Three equal parts of 1"}, "8": {"type": "numeric", "accept": 120, "tol": 0.010000001, "ok": "360 / 3 = 120. The inner angle is 60, but the robot turns by the outer one.", "no": "360 divided by the number of sides"}, "9": {"type": "mc", "accept": "1", "ok": "The background predicts the label, so the model may use it. Our mask removes some of this, but not all.", "no": "What else is different between the two groups?"}, "10": {"type": "mc", "accept": "2", "ok": "Softmax always shares 100 percent among the shapes that it knows.", "no": "The probabilities must add up to 1."}}, solved=new Set();
+document.querySelectorAll(".exercise").forEach(ex=>{const id=+ex.dataset.q,k=KEY[id],fb=ex.querySelector("[data-feedback]"),btn=ex.querySelector("[data-check]");
+const show=(ok,t,m)=>{fb.className="feedback show "+(ok?"correct":"incorrect");fb.innerHTML="<strong>"+t+"</strong>"+m};
+const check=()=>{let ok;if(k.type=="numeric"){const x=parseFloat(ex.querySelector("[data-input]").value);if(Number.isNaN(x))return show(false,"Please enter a number.","");ok=Math.abs(x-k.accept)<=k.tol}else{const p=ex.querySelector("input:checked");if(!p)return show(false,"Please choose an answer.","");ok=p.value==k.accept}
+if(ok){show(true,"Correct.",k.ok);solved.add(id);btn.disabled=true;document.getElementById("scoreText").textContent=`Score: ${solved.size} / 10`;document.getElementById("scoreBar").style.width=solved.size*10+"%"}else show(false,"Not yet.","Hint: "+k.no)};
+btn.onclick=check;const inp=ex.querySelector("[data-input]");if(inp)inp.onkeydown=e=>{if(e.key=="Enter")check()}});
+</script>
+</body>
+</html>
