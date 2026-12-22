@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Topic 3 Tutorial — Convolutional Neural Networks</title>
 <style>
 * { box-sizing: border-box; }
@@ -79,6 +80,20 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
        border: 1px solid #CFD7DF; border-radius: 4px; font-size: 0.9em; }
 .preset-btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .preset-btns button { padding: 6px 12px; font-size: 0.85em; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
 </style>
 </head>
 <body>
@@ -91,6 +106,8 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 <div class="callout">
   <strong>What you should walk away with.</strong> (1) The convolution operation as a sliding dot product, including multi-channel inputs. (2) Output-size and receptive-field arithmetic, in your head. (3) The parameter count of any conv layer. (4) The difference between max pooling and strided convolutions; why modern networks prefer the latter. (5) The role of residual connections, batch norm, augmentation, and LR scheduling. (6) Grad-CAM as an explainability surface, including its failure modes.
 </div>
+
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_3_Big_Idea.html">What does the little window see?</a> One question, one thing to play with, about five minutes. The green boxes on this page explain every section in plain words, with a small example.</p></div>
 
 <div class="toc">
   <h3>What's in this tutorial</h3>
@@ -116,6 +133,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §1 Convolution -->
 <h2 id="s1">1 · The convolution operation <span class="tag interactive">interactive</span><span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Lay a small window on a corner of the picture. Multiply each pair of numbers, add everything up, write down one number. Move the window one step and do it again.</p><p class="ex"><b>Example.</b> Window values 1, 0, −1 in every row: the left side adds, the right side subtracts. On an even surface the result is 0. At a vertical edge it is large.</p></div>
 <p>A 2-D convolution slides a small kernel <code>K</code> over an input feature map and at each position computes a dot product between the kernel and the local patch. The same kernel is used at every position — that is the <em>weight sharing</em> property that makes CNNs parameter-efficient.</p>
 <p class="eq-block">out[i, j] = Σ<sub>r=0..K-1</sub> Σ<sub>c=0..K-1</sub> K[r, c] · in[i+r, j+c]</p>
 <p>Three classical kernels you'll see in any textbook:</p>
@@ -160,6 +178,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §2 Output size -->
 <h2 id="s2">2 · Output-size arithmetic <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>How many stops does the window have? Count the places where it fits completely. Padding adds an empty border so that it can also stop at the edge. Stride is the length of its step.</p><p class="ex"><b>Example.</b> Size 32, window 5, no padding, step 1: 32 − 5 + 1 = 28 stops.</p></div>
 <p>For a square input of side <code>I</code>, square kernel <code>K</code>, stride <code>S</code>, and padding <code>P</code>:</p>
 <p class="eq-block">O = ⌊ (I − K + 2P) / S ⌋ + 1</p>
 <p>Three configurations you should memorize because they show up everywhere:</p>
@@ -172,6 +191,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §3 Stack calculator -->
 <h2 id="s3">3 · Stack-of-layers calculator <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Every layer hands its size to the next one. Write the sizes in a list before you build, like measuring furniture before you buy it.</p><p class="ex"><b>Example.</b> 32 → 28 → pooling 14 → 10 → pooling 5. With 16 channels, 5 × 5 × 16 = 400 numbers go into the dense layer.</p></div>
 <div class="demo">
   <h3>Demo · Compute output sizes through a stack</h3>
   <div class="controls">
@@ -192,6 +212,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §4 Parameter count -->
 <h2 id="s4">4 · Parameters per conv layer <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A conv layer has few weights, because the same window is used everywhere. The size of the picture does not matter for the count.</p><p class="ex"><b>Example.</b> A 5 × 5 window on 3 colors, 6 of them: (5 × 5 × 3 + 1) × 6 = 456 weights.</p></div>
 <p>For a convolutional layer with <code>C_in</code> input channels, <code>C_out</code> output channels, and square kernel <code>K</code>:</p>
 <p class="eq-block">params = C_out · ( C_in · K · K + 1 )</p>
 <p>The <code>+1</code> is the per-output-channel bias. Crucially, the parameter count does <em>not</em> depend on spatial size — the same kernel is shared across every spatial position. That is why CNNs scale to 224×224 inputs without exploding parameters.</p>
@@ -211,6 +232,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §5 Multi-channel -->
 <h2 id="s5">5 · Multi-channel convolutions <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A color picture has three layers: red, green, blue. The window is as deep as the picture and adds up all three. One window gives one map. Ten windows give ten maps.</p><p class="ex"><b>Example.</b> Shape in: 3 × 32 × 32. With 10 windows of 5 × 5: 10 × 28 × 28 out.</p></div>
 <p>Real images have multiple input channels (e.g., 3 for RGB). A multi-channel kernel is actually a small <em>3-D</em> tensor of shape <code>(C_in, K, K)</code>; you have <code>C_out</code> of them stacked, so the weight tensor is <code>(C_out, C_in, K, K)</code>.</p>
 <p>At each spatial position, the output for channel <code>j</code> is the sum across all input channels of the channel-wise dot products:</p>
 <p class="eq-block">out[j, i, k] = Σ<sub>c=0..C_in-1</sub> Σ<sub>r, s</sub> W[j, c, r, s] · in[c, i+r, k+s]</p>
@@ -223,6 +245,7 @@ print(sum(p.numel() for p in conv.parameters()))    # 64*3*3*3 + 64 = 1792</pre>
 
 <!-- §6 Padding modes -->
 <h2 id="s6">6 · Padding modes <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Without padding the picture shrinks at every layer, and pixels at the edge are seen less often. A border of zeros solves both.</p><p class="ex"><b>Example.</b> For a 3 × 3 window use padding 1, for 5 × 5 use padding 2, and the size stays the same.</p></div>
 <p>Padding controls what to put at the borders so the kernel can "reach" edge pixels. Three common choices:</p>
 <ul>
   <li><strong>Zero padding</strong> (the PyTorch default). Pads with 0s; introduces a small boundary artifact.</li>
@@ -247,6 +270,7 @@ print(sum(p.numel() for p in conv.parameters()))    # 64*3*3*3 + 64 = 1792</pre>
 
 <!-- §7 Receptive field -->
 <h2 id="s7">7 · Receptive field of stacked kernels <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>How much of the original picture can one number deep in the network see? Each layer lets it look a little further.</p><p class="ex"><b>Example.</b> Two 3 × 3 layers see 5 × 5 pixels. Three layers see 7 × 7.</p></div>
 <p>The receptive field of a neuron is the spatial region of the input that affects it. For stride-1 stacks of K×K convolutions:</p>
 <p class="eq-block">RF<sub>n</sub> = 1 + n · (K − 1)</p>
 <p>So three stacked 3×3 convolutions reach a 7×7 region; five stacked 3×3 convolutions reach 11×11. <strong>This is why "small kernels, deeper stack" became the design pattern</strong>: same receptive field as a single 7×7 with ~55% fewer parameters and three non-linearities instead of one.</p>
@@ -264,6 +288,7 @@ print(sum(p.numel() for p in conv.parameters()))    # 64*3*3*3 + 64 = 1792</pre>
 
 <!-- §8 Pooling vs strided -->
 <h2 id="s8">8 · Pooling vs strided convolutions <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Pooling keeps the loudest answer in each small square and forgets where exactly it was. A stride of 2 also makes the map smaller, but with weights that learn. You do not need pooling after every conv layer.</p><p class="ex"><b>Example.</b> 2 × 2 max pooling of 1, 5, 2, 0 gives 5. A quarter of the numbers is left.</p></div>
 <p>Both halve spatial size; they differ in <em>how</em> they pick what to keep.</p>
 <table class="cmp">
   <tr><th>Down-sampler</th><th>Parameters?</th><th>Learnable?</th><th>Modern use</th></tr>
@@ -279,6 +304,7 @@ print(sum(p.numel() for p in conv.parameters()))    # 64*3*3*3 + 64 = 1792</pre>
 
 <!-- §9 Dilated -->
 <h2 id="s9">9 · Dilated convolutions <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A window with holes. It touches the same number of pixels, but they lie further apart, so it sees a larger area for the same price.</p><p class="ex"><b>Example.</b> A 3 × 3 window with dilation 2 covers 5 × 5 pixels and still has only 9 weights.</p></div>
 <p>Dilation inserts gaps between kernel positions. A 3×3 conv with dilation <code>d</code> has the same parameter count as a regular 3×3 conv but covers a 1 + 2·d region. This was popularized by WaveNet (1-D dilations) and DeepLab (semantic segmentation):</p>
 <table class="cmp">
   <tr><th>Dilation d</th><th>Receptive field of a 3×3 kernel</th></tr>
@@ -291,6 +317,7 @@ print(sum(p.numel() for p in conv.parameters()))    # 64*3*3*3 + 64 = 1792</pre>
 
 <!-- §10 Residual -->
 <h2 id="s10">10 · Residual blocks <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A shortcut around the block: the output is "what came in, plus a correction". If the block has nothing to add, it can stay quiet and does no harm.</p><p class="ex"><b>Example.</b> With shortcuts, networks with 100 layers became possible in 2015.</p></div>
 <p>A residual (skip) connection adds the input of a block to its output:</p>
 <p class="eq-block">y = ReLU( x + F(x) )</p>
 <p>where <code>F</code> is the block's main path (usually two convs with batch norm). Three reasons this is the single most important architectural idea in modern CNNs:</p>
@@ -307,6 +334,7 @@ print(sum(p.numel() for p in conv.parameters()))    # 64*3*3*3 + 64 = 1792</pre>
 
 <!-- §11 BN -->
 <h2 id="s11">11 · Batch normalization in CNNs <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The same sound engineer as in Topic 2, but now one level per channel, not per pixel.</p><p class="ex"><b>Example.</b> Order that usually works: conv, batch norm, ReLU.</p></div>
 <p>BatchNorm in 2-D normalizes per <em>channel</em> across the batch and the spatial dimensions:</p>
 <p class="eq-block">μ_c = mean over (B, H, W) of x[:, c, :, :],  σ²_c = variance over same;
   out = γ_c · (x − μ_c) / √(σ²_c + ε) + β_c</p>
@@ -319,6 +347,7 @@ print(sum(p.numel() for p in conv.parameters()))    # 64*3*3*3 + 64 = 1792</pre>
 
 <!-- §12 Augmentation -->
 <h2 id="s12">12 · Data augmentation <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Show the network the same cat a little turned, mirrored, darker, cropped. It learns what stays the same: the cat.</p><p class="ex"><b>Example.</b> Be careful: a mirrored letter or a mirrored traffic sign means something else.</p></div>
 <p>Augmentation expands the training set by applying label-preserving transformations. For natural images, the standard CIFAR-10 recipe is:</p>
 <pre>transforms.Compose([
     transforms.RandomCrop(32, padding=4),    # crop after padding
@@ -342,6 +371,7 @@ print(sum(p.numel() for p in conv.parameters()))    # 64*3*3*3 + 64 = 1792</pre>
 
 <!-- §13 LR scheduling -->
 <h2 id="s13">13 · Learning-rate scheduling <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Take big steps while you are far away, and small steps near the goal, like parking a car.</p><p class="ex"><b>Example.</b> If the loss is flat for some epochs, a smaller rate often gets it moving again.</p></div>
 <p>A constant LR for the whole training run is rarely optimal. Three common schedules:</p>
 <ul>
   <li><strong>Step decay.</strong> Multiply LR by 0.1 at fixed milestones (e.g., epoch 30, 60).</li>
@@ -360,6 +390,7 @@ print(sum(p.numel() for p in conv.parameters()))    # 64*3*3*3 + 64 = 1792</pre>
 
 <!-- §14 Transfer learning -->
 <h2 id="s14">14 · Transfer learning <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Somebody else's network has already seen a million photos. Keep its eyes, and train only the last part for your own question.</p><p class="ex"><b>Example.</b> First freeze everything and train the new head. If you need more, open the last block with a tiny learning rate.</p></div>
 <p>When you have a small dataset, training from scratch is the wrong move. Transfer learning loads a backbone pre-trained on ImageNet (say, ResNet-50) and fine-tunes it on your target task. Two standard variants:</p>
 <table class="cmp">
   <tr><th>Variant</th><th>What you change</th><th>When to use</th></tr>
@@ -375,6 +406,7 @@ m.fc = nn.Linear(m.fc.in_features, num_classes)            # fresh head
 
 <!-- §15 Grad-CAM -->
 <h2 id="s15">15 · Grad-CAM: what is the model looking at? <span class="tag interactive">interactive</span><span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Grad-CAM paints a heat map over the picture: these places raised the score for "cat". So you can see if the model looked at the cat, or at the sofa. It answers three questions. <b>What</b> was found: the feature maps. <b>How important</b> each map was: its gradient. <b>Where</b>: the weighted sum.</p><p class="ex"><b>Example.</b> A famous model recognized wolves by the snow. The accuracy was fine. The heat map told the truth.</p></div>
 <p>Grad-CAM produces a class-discriminative saliency map by weighting the feature maps of a target conv layer by the global-average-pooled gradients of a chosen class score with respect to those feature maps:</p>
 <p class="eq-block">L_GradCAM<sup>(c)</sup> = ReLU( Σ<sub>k</sub> α<sup>(c)</sup><sub>k</sub> · A<sup>k</sup> ),  α<sup>(c)</sup><sub>k</sub> = mean<sub>i, j</sub> ∂y<sup>c</sup> / ∂A<sup>k</sup><sub>i, j</sub></p>
 <p>Useful diagnostic: if the saliency highlights a watermark, background, or other shortcut feature, you have a <em>dataset</em> failure, not a model failure.</p>
@@ -402,6 +434,7 @@ m.fc = nn.Linear(m.fc.in_features, num_classes)            # fresh head
 
 <!-- §16 Architecture reminder -->
 <h2 id="s16">16 · Architecture &amp; product reminder</h2>
+<div class="plain"><b class="h">In plain words</b><p>From the photo to the answer: windows find edges, then textures, then parts, and the last layers vote. Your app adds the page, the service and the log.</p><p class="ex"><b>Example.</b> We log a fingerprint of the picture and some facts about it, never the picture.</p></div>
 <div class="callout">
   <strong>Topic 3 deployment surface.</strong> The "See-Sense" product accepts a multipart image upload at <code>POST /predict</code> and returns JSON: predicted label, top-5 probabilities, and a base64-encoded Grad-CAM PNG. The Supabase <code>predictions</code> table stores a SHA-256 hash of the upload plus the prediction metadata — never raw image bytes. The Streamlit "Recent Classifications" tab uses the Supabase <em>anon</em> key to query that table read-only. Render's free-tier cold-start latency is masked in Streamlit with an <code>st.spinner</code> and a graceful error state for &gt; 30 s timeouts.
 </div>
