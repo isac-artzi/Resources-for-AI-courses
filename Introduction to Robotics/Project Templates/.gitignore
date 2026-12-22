@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+*.csv
+*.png
+*.npz
+calibration_*.json
+selftest_report.txt
+rehearsal.txt
+report.txt
+dataset/

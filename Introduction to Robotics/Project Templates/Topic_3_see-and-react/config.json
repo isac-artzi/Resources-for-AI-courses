@@ -1,0 +1,8 @@
+{
+  "object_color": "red",
+  "object_width_cm": 7.0,
+  "trigger_inches": 6.0,
+  "forward_feet": 1.0,
+  "arm_repeats": 2,
+  "timeout_s": 30
+}
