@@ -1,0 +1,7 @@
+{
+  "classes": ["circle", "square", "triangle"],
+  "pictures_per_class": 10,
+  "sure": 0.6,
+  "side_cm": 20,
+  "radius_cm": 18
+}

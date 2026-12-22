@@ -1,0 +1,7 @@
+{
+  "speed": {"red": 0.0, "yellow": 0.25, "green": 0.5, "none": 0.0},
+  "minimum_pixels": 200,
+  "minimum_share": 0.6,
+  "votes": 5,
+  "needed": 3
+}
