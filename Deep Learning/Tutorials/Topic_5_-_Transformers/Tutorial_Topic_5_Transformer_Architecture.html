@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Topic 5 Tutorial — Transformer Architecture</title>
 <style>
 * { box-sizing: border-box; }
@@ -75,6 +76,20 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
             background: white; font-size: 0.9em; }
 .arc-card .name { color: #1F4E79; font-weight: 600; }
 .arc-card .role { color: #555; margin-top: 6px; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
 </style>
 </head>
 <body>
@@ -87,6 +102,8 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 <div class="callout">
   <strong>What you should walk away with.</strong> (1) Fluent with the encoder block: LayerNorm → MultiHeadAttention → residual → LayerNorm → MLP → residual. (2) Able to compute multi-head shapes by hand. (3) Comfortable with sinusoidal, learned, and rotary positional encodings. (4) Able to pick the right archetype (encoder, decoder, encoder–decoder) for a task on sight. (5) Familiar with greedy, top-k, and top-p generation; know what temperature does. (6) Aware of the KV cache and why it makes generation tractable.
 </div>
+
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_5_Big_Idea.html">Who may look at whom?</a> One question, one thing to play with, about five minutes. The green boxes on this page explain every section in plain words, with a small example.</p></div>
 
 <div class="toc">
   <h3>What's in this tutorial</h3>
@@ -111,6 +128,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §1 LayerNorm -->
 <h2 id="s1">1 · Layer normalization <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>For every word separately: move its numbers to average 0 and spread 1. Then nothing in the next room is too loud or too quiet.</p><p class="ex"><b>Example.</b> [2, 4, 6] has the mean 4 and the spread 1.63. It becomes [−1.22, 0, 1.22].</p></div>
 <p>LayerNorm normalizes activations across the <em>feature</em> dimension within each example independently:</p>
 <p class="eq-block">
   μ = mean over d_model of x,   σ² = variance over d_model of x<br>
@@ -139,6 +157,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- §2 Encoder block -->
 <h2 id="s2">2 · The encoder block, end to end <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Two rooms. In the first the words talk to each other. In the second each word thinks alone. Before each room we calm the numbers, after each room we add the old value back.</p><p class="ex"><b>Example.</b> What goes in as 10 words × 512 numbers comes out as 10 words × 512 numbers. So you can stack as many blocks as you like.</p></div>
 <p>A single transformer encoder block has six layers in a strict order. With pre-norm (the modern default):</p>
 <pre>x_in → LayerNorm → MultiHeadAttention → + (residual from x_in) → x_mid
 x_mid → LayerNorm → MLP → + (residual from x_mid) → x_out</pre>
@@ -153,6 +172,7 @@ x_mid → LayerNorm → MLP → + (residual from x_mid) → x_out</pre>
 
 <!-- §3 Multi-head attention -->
 <h2 id="s3">3 · Multi-head attention, with shapes <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Do not ask one person eight questions. Give each of eight people one question and a part of the notes. At the end, put their answers side by side.</p><p class="ex"><b>Example.</b> 512 numbers for 8 heads: 64 each. The total number of weights does not grow.</p></div>
 <p>Multi-head attention projects Q, K, V each from <code>(B, T, d_model)</code> into <code>H</code> heads of dimension <code>d_k = d_model / H</code>:</p>
 <pre>x:          (B, T, d_model)
 Q = x @ W_Q (B, T, d_model)        →  reshape (B, T, H, d_k)  →  transpose (B, H, T, d_k)
@@ -177,6 +197,7 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 <!-- §4 Different heads -->
 <h2 id="s4">4 · Different heads, different patterns <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>After training, heads often have different habits. One looks at the word before, one connects pronouns with names, one looks for punctuation. Nobody told them to.</p><p class="ex"><b>Example.</b> For "it": one head asks <i>who is it?</i>, another one asks <i>what is happening?</i></p></div>
 <p>One of the empirical findings of "Attention Is All You Need" and follow-up interpretability work: different heads specialize. Some heads attend to the previous token (a local pattern); others attend to syntactic dependencies (e.g., the verb's subject); others attend uniformly. Multi-head wins not because of "more parameters" but because of <em>parallel specialization</em>.</p>
 
 <div class="demo">
@@ -198,6 +219,7 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 <!-- §5 Sinusoidal PE -->
 <h2 id="s5">5 · Sinusoidal positional encoding <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Attention sees a bag of words without order. So each place gets a stamp. The stamp is like a clock with many hands: some turn fast, some slowly, and together they show a unique time. We use sine <b>and</b> cosine because one shadow alone can come from two different positions of the hand.</p><p class="ex"><b>Example.</b> Moving three places forward is always the same turn of the hands, wherever you start. The network can use this.</p></div>
 <p>Self-attention is permutation-equivariant: it treats the input as a set. To restore order, positional encoding adds a position-dependent vector to each token's embedding:</p>
 <p class="eq-block">
   PE(pos, 2i) = sin(pos / 10000<sup>2i/d</sup>)<br>
@@ -216,6 +238,7 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 <!-- §6 PE comparison -->
 <h2 id="s6">6 · Learned vs sinusoidal vs rotary <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Three ways to say where you are. <b>Sinusoidal</b>: a clock, it works for any place. <b>Learned</b>: numbered seats in a theater, and there is no seat 513 if you built 512. <b>Rotary</b>: riders on a carousel, where only the distance between two riders counts.</p><p class="ex"><b>Example.</b> Most open models of today use the rotary way.</p></div>
 <table class="cmp">
   <tr><th>Scheme</th><th>How position enters the model</th><th>Pros</th><th>Cons</th></tr>
   <tr><td>Sinusoidal (fixed)</td><td>Add a fixed sin/cos vector to the token embedding</td><td>No parameters; some extrapolation to longer sequences</td><td>Limited expressiveness; bounded effective context</td></tr>
@@ -225,6 +248,7 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 <!-- §7 Pre-norm vs post-norm -->
 <h2 id="s7">7 · Pre-norm vs post-norm <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Calm the numbers before the room, or after it? Before (pre-norm) keeps the shortcut free, and deep stacks train more easily. After (post-norm) was the original.</p><p class="ex"><b>Example.</b> More than 12 blocks? Take pre-norm.</p></div>
 <p>The original "Attention Is All You Need" uses post-norm: <code>x_out = LayerNorm(x_in + Sublayer(x_in))</code>. Modern transformers (GPT-2 onward) almost all use pre-norm: <code>x_out = x_in + Sublayer(LayerNorm(x_in))</code>.</p>
 <p>The difference matters more in deeper networks:</p>
 <ul>
@@ -234,6 +258,7 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 <!-- §8 Causal mask -->
 <h2 id="s8">8 · Causal mask, again <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The writer may look back, never ahead. The mask is a triangle: word 3 sees words 1, 2 and 3.</p><p class="ex"><b>Example.</b> Without it the writer would copy the next word during training and be helpless when it writes alone.</p></div>
 <p>Decoder-only transformers (GPT-family) use causal self-attention so position <code>t</code> can attend only to positions 0 … t. Mechanically: add <code>−∞</code> to scores at positions where key &gt; query, then softmax. The mask is independent of the actual values:</p>
 
 <div class="demo">
@@ -248,6 +273,7 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 <!-- §9 Cross-attention -->
 <h2 id="s9">9 · Cross-attention <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The writer asks, the reader's notes answer. The questions come from the text you are writing, the labels and contents from the text you have read.</p><p class="ex"><b>Example.</b> A translator looks back at the original before each new word.</p></div>
 <p>Inside an encoder–decoder transformer's decoder, two attention sublayers sit side by side:</p>
 <ol>
   <li><strong>Self-attention</strong> with a causal mask over the decoder's own positions.</li>
@@ -257,6 +283,7 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 <!-- §10 Archetypes -->
 <h2 id="s10">10 · Three archetypes side by side <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p><b>BERT</b>, the reader: everybody sees everybody. <b>GPT</b>, the writer: only backward. <b>T5</b>, the translator: a reader and a writer together.</p><p class="ex"><b>Example.</b> Sort e-mails: reader. Continue a story: writer. Summarize a report: translator, or a large writer.</p></div>
 <div class="archetype">
   <div class="arc-card">
     <div class="name">Encoder-only · BERT</div>
@@ -281,6 +308,7 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 <!-- §11 Param count -->
 <h2 id="s11">11 · Parameter count of a transformer <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Most weights sit in the "think alone" rooms, not in attention. A simple rule: about 12 × d² for each block.</p><p class="ex"><b>Example.</b> d = 768: about 7 million for each block. 12 blocks: 85 million.</p></div>
 <p>For a transformer with <code>L</code> layers, <code>d_model</code>, MLP expansion factor 4, vocab size <code>V</code>:</p>
 <p class="eq-block">
   per-layer ≈ 4 · d_model² (attention proj) + 8 · d_model² (MLP) = 12 · d_model²<br>
@@ -300,6 +328,7 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 <!-- §12 KV cache -->
 <h2 id="s12">12 · KV cache for fast decoding <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A writer runs once for every new word. Without a memory it reads the whole text again each time. The cache keeps the old notes, and only the new word is computed.</p><p class="ex"><b>Example.</b> 100 words: 5,050 word computations without the cache, 100 with it. The price is memory.</p></div>
 <p>At inference time, decoder-only transformers generate one token per step. Naive implementation: at each step, recompute K and V for every previous token. That is <code>O(t²)</code> per step and <code>O(T³)</code> for the whole sequence.</p>
 <p>The KV cache stores K and V from previous steps so each new step only needs to compute K and V for the <em>one</em> new token, then attend to the cached past:</p>
 <pre>at step t (new token):
@@ -311,6 +340,7 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 <!-- §13 Generation strategies -->
 <h2 id="s13">13 · Generation strategies <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The model gives a list of chances. Somebody must choose. Always the best one: safe and boring. Rolling the dice: lively and risky.</p><p class="ex"><b>Example.</b> For code choose carefully. For a birthday poem roll the dice.</p></div>
 <p>Generation turns a probability distribution over the vocabulary at each step into actual tokens. Four standard strategies:</p>
 <table class="cmp">
   <tr><th>Strategy</th><th>How</th><th>Trade-off</th></tr>
@@ -322,6 +352,7 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 <!-- §14 Sampling -->
 <h2 id="s14">14 · Temperature, top-k, top-p <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p><b>Temperature</b> makes the chances sharper or flatter. <b>Top-k</b> keeps the k best words. <b>Top-p</b> keeps the smallest group that together reaches p.</p><p class="ex"><b>Example.</b> 50%, 30%, 15%, 5% with top-p = 0.9: the first three stay.</p></div>
 <p>Temperature divides logits before softmax: <code>p_i = softmax(z_i / T)</code>. Low T sharpens; high T flattens.</p>
 <div class="demo">
   <h3>Demo · Move temperature, top-k, top-p; see the resulting distribution</h3>
@@ -339,6 +370,7 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 <!-- §15 HF picker -->
 <h2 id="s15">15 · Hugging Face task picker <span class="tag interactive">interactive</span><span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>First name the job, then the family, then a model. Not the other way around.</p><p class="ex"><b>Example.</b> "Is this review positive?" is a reader's job. A small one does it faster than a chatbot.</p></div>
 <div class="demo">
   <h3>Demo · Match a task to the right Hugging Face class</h3>
   <div class="controls">
@@ -368,318 +400,8 @@ out  = out @ W_O                   (B, T, d_model)</pre>
 
 </div>
 
-<script>
-function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
-function softmax(arr){const m=Math.max(...arr); const e=arr.map(v=>Math.exp(v-m)); const s=e.reduce((a,b)=>a+b,0); return e.map(v=>v/s);}
-
-/* §1 LayerNorm */
-(function(){
-  const c=document.getElementById('ln-canvas'), ctx=c.getContext('2d');
-  const gIn=document.getElementById('ln-gamma'), bIn=document.getElementById('ln-beta');
-  const rBtn=document.getElementById('ln-resample'); const out=document.getElementById('ln-readout');
-  let x=null;
-  function resample(){const N=12; x=[]; for(let i=0;i<N;i++) x.push(2*Math.random()-1 + (i%3===0?2:0));}
-  function draw(){
-    const W=c.width, H=c.height; ctx.clearRect(0,0,W,H);
-    if(!x) resample();
-    const g=+gIn.value, b=+bIn.value;
-    const mu = x.reduce((s,v)=>s+v,0)/x.length;
-    const va = x.reduce((s,v)=>s+(v-mu)**2,0)/x.length;
-    const eps=1e-5;
-    const norm = x.map(v => g * (v - mu) / Math.sqrt(va + eps) + b);
-    const bw=(W-80)/x.length;
-    const maxAbs = Math.max(...x.map(Math.abs), ...norm.map(Math.abs), 1.5);
-    const py = v => H/2 - v/maxAbs*(H/2-30);
-    ctx.strokeStyle='#CFD7DF'; ctx.beginPath(); ctx.moveTo(40, H/2); ctx.lineTo(W-20, H/2); ctx.stroke();
-    x.forEach((v,i)=>{
-      const cx=40+i*bw + bw/2;
-      const h=v/maxAbs*(H/2-30);
-      ctx.fillStyle='#1F4E79'; ctx.globalAlpha=0.4;
-      ctx.fillRect(cx-bw/3, py(0)-(h>0?h:0), bw/1.5, Math.abs(h));
-      ctx.globalAlpha=1.0;
-      ctx.fillStyle='#1F4E79'; ctx.font='9px monospace';
-      ctx.fillText(v.toFixed(2), cx-12, py(v)-2);
-    });
-    norm.forEach((v,i)=>{
-      const cx=40+i*bw + bw/2;
-      ctx.fillStyle='#C00000';
-      ctx.beginPath(); ctx.arc(cx, py(v), 4, 0, Math.PI*2); ctx.fill();
-    });
-    ctx.strokeStyle='#C00000'; ctx.lineWidth=2; ctx.beginPath();
-    norm.forEach((v,i)=>{const cx=40+i*bw + bw/2; (i?ctx.lineTo:ctx.moveTo).call(ctx, cx, py(v));}); ctx.stroke();
-    ctx.fillStyle='#1F4E79'; ctx.font='bold 12px sans-serif';
-    ctx.fillText('input x (blue bars)', 50, 20);
-    ctx.fillStyle='#C00000';
-    ctx.fillText('LayerNorm(x) with γ, β (red dots)', 50, 38);
-    out.textContent = `μ = ${mu.toFixed(3)}, σ = ${Math.sqrt(va).toFixed(3)} · output mean = ${(norm.reduce((s,v)=>s+v,0)/norm.length).toFixed(3)}, std = ${Math.sqrt(norm.reduce((s,v)=>s+(v-b)**2,0)/norm.length).toFixed(3)}`;
-  }
-  rBtn.onclick=()=>{resample(); draw();};
-  gIn.oninput=draw; bIn.oninput=draw; draw();
-})();
-
-/* §2 Encoder block diagram */
-(function(){
-  const c=document.getElementById('enc-canvas'), ctx=c.getContext('2d');
-  function box(x,y,w,h,fill,stroke,title,sub){
-    ctx.fillStyle=fill; ctx.strokeStyle=stroke; ctx.lineWidth=2;
-    if(ctx.roundRect){ctx.beginPath(); ctx.roundRect(x,y,w,h,8); ctx.fill(); ctx.stroke();}
-    else{ctx.fillRect(x,y,w,h); ctx.strokeRect(x,y,w,h);}
-    ctx.fillStyle=stroke; ctx.font='bold 12px sans-serif';
-    ctx.fillText(title, x+12, y+20);
-    ctx.fillStyle='#333'; ctx.font='10px monospace';
-    if(sub) sub.forEach((s,i)=>ctx.fillText(s, x+12, y+38+i*12));
-  }
-  function arrow(x1,y1,x2,y2,color){
-    ctx.strokeStyle=color||'#555'; ctx.lineWidth=1.6;
-    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
-    const ang=Math.atan2(y2-y1,x2-x1);
-    ctx.beginPath(); ctx.moveTo(x2,y2);
-    ctx.lineTo(x2-9*Math.cos(ang-0.35), y2-9*Math.sin(ang-0.35));
-    ctx.lineTo(x2-9*Math.cos(ang+0.35), y2-9*Math.sin(ang+0.35));
-    ctx.closePath(); ctx.fillStyle=color||'#555'; ctx.fill();
-  }
-  const xc=440;
-  box(xc-110, 20, 220, 36, '#EAF1F8', '#1F4E79', 'x_in', ['(B, T, d_model)']);
-  arrow(xc, 56, xc, 90);
-  box(xc-110, 90, 220, 36, '#FFF', '#1F4E79', 'LayerNorm');
-  arrow(xc, 126, xc, 150);
-  box(xc-130, 150, 260, 50, '#FFF', '#1F4E79', 'MultiHeadAttention',
-       ['Q, K, V from same input', 'self-attention']);
-  arrow(xc, 200, xc, 220);
-  // residual sum 1
-  box(xc-50, 220, 100, 28, '#FCE4EC', '#C00000', '+   (add residual)');
-  // skip arrow over to right
-  ctx.strokeStyle='#C00000'; ctx.lineWidth=2; ctx.setLineDash([4,3]);
-  ctx.beginPath(); ctx.moveTo(xc+110, 38); ctx.bezierCurveTo(xc+220, 38, xc+220, 235, xc+50, 235); ctx.stroke();
-  ctx.setLineDash([]);
-  arrow(xc, 248, xc, 268);
-  box(xc-110, 268, 220, 36, '#FFF', '#1F4E79', 'LayerNorm');
-  arrow(xc, 304, xc, 324);
-  box(xc-130, 324, 260, 50, '#FFF', '#1F4E79', 'MLP', ['Linear → GELU → Linear', '(d → 4d → d)']);
-  // second residual
-  ctx.strokeStyle='#C00000'; ctx.setLineDash([4,3]);
-  ctx.beginPath(); ctx.moveTo(xc-110, 235); ctx.bezierCurveTo(xc-220, 235, xc-220, 400, xc-50, 400); ctx.stroke();
-  ctx.setLineDash([]);
-  box(xc-50, 380, 100, 28, '#FCE4EC', '#C00000', '+   (add residual)');
-  // labels
-  ctx.fillStyle='#C00000'; ctx.font='bold 11px sans-serif';
-  ctx.fillText('residual', xc+200, 130);
-  ctx.fillText('residual', xc-220, 320);
-})();
-
-/* §3 Multi-head shape calc */
-(function(){
-  const ids=['mh-B','mh-T','mh-D','mh-H']; const out=document.getElementById('mh-out');
-  function up(){
-    const B=+document.getElementById('mh-B').value;
-    const T=+document.getElementById('mh-T').value;
-    const D=+document.getElementById('mh-D').value;
-    const H=+document.getElementById('mh-H').value;
-    let warn='';
-    if(D%H!==0) warn='\n# ⚠ d_model must be divisible by H. Try H ∈ {' +
-      [1,2,4,8,16,32,64].filter(h=>D%h===0).join(', ') + '}.';
-    const dk=D/H;
-    const attnParams = 4 * D * D;     // W_Q, W_K, W_V, W_O
-    out.textContent =
-`# Input x:                 (${B}, ${T}, ${D})
-# Project to Q, K, V:       each → (${B}, ${T}, ${D})
-# Reshape for H heads:      each → (${B}, ${T}, ${H}, ${dk})
-# Transpose for attention:  each → (${B}, ${H}, ${T}, ${dk})
-# Attention scores:         Q @ Kᵀ → (${B}, ${H}, ${T}, ${T})
-# Softmax + × V:            → (${B}, ${H}, ${T}, ${dk})
-# Concat heads:             → (${B}, ${T}, ${D})
-# Output projection W_O:    → (${B}, ${T}, ${D})
-
-# Attention parameters in this layer (W_Q, W_K, W_V, W_O):
-#   4 · d_model² = 4 · ${D}² = ${attnParams.toLocaleString()}${warn}`;
-  }
-  ids.forEach(i=>document.getElementById(i).oninput=up); up();
-})();
-
-/* §4 Heads */
-(function(){
-  const c=document.getElementById('hd-canvas'), ctx=c.getContext('2d');
-  const sel=document.getElementById('hd-pattern');
-  const tokens=['<bos>','the','cat','that','sat','on','the','mat','meowed'];
-  function pattern(p, T){
-    const m=[]; for(let i=0;i<T;i++){const row=[]; for(let j=0;j<T;j++){
-      let v=0;
-      if(p==='prev') v = (j===i-1) ? 1.0 : (j===i ? 0.1 : 0.02);
-      else if(p==='diag') v = (j===i) ? 1.0 : 0.05;
-      else if(p==='syntax') v = (i===8 && j===2) ? 1.0 : (i===8 && j===4) ? 0.5 : (j===i ? 0.1 : 0.03);
-      else if(p==='uniform') v = 1.0/T;
-      else if(p==='bos') v = (j===0) ? 0.6 : (j===i ? 0.3 : 0.05);
-      row.push(v);
-    } // normalize row
-      const s=row.reduce((a,b)=>a+b,0);
-      m.push(row.map(v=>v/Math.max(1e-6, s)));
-    }
-    return m;
-  }
-  function draw(){
-    const T=tokens.length;
-    const W=c.width, H=c.height; ctx.clearRect(0,0,W,H);
-    const padX=120, padY=40;
-    const cs=Math.min((W-padX-30)/T, (H-padY-30)/T);
-    const m=pattern(sel.value, T);
-    for(let i=0;i<T;i++) for(let j=0;j<T;j++){
-      const w=m[i][j];
-      const t=Math.min(1, w*1.5);
-      const r=Math.round(255-t*180), g=Math.round(255-t*100), b=Math.round(255-t*60);
-      ctx.fillStyle=`rgb(${r},${g},${b})`;
-      ctx.fillRect(padX+j*cs, padY+i*cs, cs, cs);
-      ctx.strokeStyle='#FFF'; ctx.strokeRect(padX+j*cs, padY+i*cs, cs, cs);
-    }
-    // labels
-    ctx.fillStyle='#555'; ctx.font='10px monospace';
-    tokens.forEach((t,i)=>{
-      ctx.fillText(t, 10, padY+i*cs+cs/2+3);
-      ctx.save(); ctx.translate(padX+i*cs+cs/2-10, padY-6); ctx.rotate(-Math.PI/3);
-      ctx.fillText(t, 0, 0); ctx.restore();
-    });
-  }
-  sel.onchange=draw; draw();
-})();
-
-/* §5 Sinusoidal PE */
-(function(){
-  const c=document.getElementById('pe-canvas'), ctx=c.getContext('2d');
-  const T=50, D=64;
-  function pe(pos, i){const ratio=pos/Math.pow(10000, 2*Math.floor(i/2)/D); return (i%2===0)?Math.sin(ratio):Math.cos(ratio);}
-  const W=c.width, H=c.height;
-  const ox=50, oy=30, cw=(W-ox-30)/D, ch=(H-oy-30)/T;
-  for(let p=0;p<T;p++) for(let i=0;i<D;i++){
-    const v=pe(p,i); const t=(v+1)/2;
-    const r=Math.round(255-t*200), g=Math.round(255-t*100), b=Math.round(255-t*40);
-    ctx.fillStyle=`rgb(${r},${g},${b})`;
-    ctx.fillRect(ox+i*cw, oy+p*ch, cw+0.5, ch+0.5);
-  }
-  ctx.fillStyle='#1A1A1A'; ctx.font='12px sans-serif';
-  ctx.fillText('dim →', ox+(D*cw)/2-16, oy-8);
-  ctx.save(); ctx.translate(20, oy+(T*ch)/2+12); ctx.rotate(-Math.PI/2);
-  ctx.fillText('pos →', 0, 0); ctx.restore();
-})();
-
-/* §8 Causal mask */
-(function(){
-  const c=document.getElementById('cm-canvas'), ctx=c.getContext('2d');
-  const tIn=document.getElementById('cm-T'), out=document.getElementById('cm-readout');
-  function draw(){
-    const T=+tIn.value, W=c.width, H=c.height; ctx.clearRect(0,0,W,H);
-    const pad=50, cs=(Math.min(W,H)-pad*2)/T;
-    for(let i=0;i<T;i++) for(let j=0;j<T;j++){
-      const masked=j>i;
-      ctx.fillStyle=masked?'#FBD9D6':'#FFF'; ctx.strokeStyle=masked?'#C00000':'#CFD7DF';
-      ctx.fillRect(pad+j*cs, pad+i*cs, cs, cs); ctx.strokeRect(pad+j*cs, pad+i*cs, cs, cs);
-      ctx.fillStyle=masked?'#6E1414':'#1F4E79';
-      ctx.font=(cs>24?'12px':'9px')+' sans-serif';
-      ctx.fillText(masked?'−∞':'·', pad+j*cs+cs/2-8, pad+i*cs+cs/2+4);
-    }
-    ctx.fillStyle='#555'; ctx.font='12px sans-serif';
-    ctx.fillText('query →', pad+T*cs+8, pad+cs);
-    out.textContent=`T = ${T} — lower-triangular (incl. diagonal) is allowed; upper is masked.`;
-  }
-  tIn.oninput=draw; draw();
-})();
-
-/* §11 Param count */
-(function(){
-  const ids=['pc-L','pc-D','pc-V'], out=document.getElementById('pc-out');
-  function up(){
-    const L=+document.getElementById('pc-L').value;
-    const D=+document.getElementById('pc-D').value;
-    const V=+document.getElementById('pc-V').value;
-    const perLayer = 12*D*D;
-    const layers = L*perLayer;
-    const embed = V*D;
-    const total = layers + embed;
-    out.textContent =
-`# Per-layer parameters (rough)
-attention proj  : 4 · d_model² = ${(4*D*D).toLocaleString()}
-MLP             : 2 · 4 · d_model² = ${(8*D*D).toLocaleString()}
-                  -------------------
-                  12 · d_model² = ${perLayer.toLocaleString()}
-
-# Total
-all layers      : L · 12 · d_model² = ${L} · ${perLayer.toLocaleString()} = ${layers.toLocaleString()}
-embedding (in/out) : V · d_model       = ${V.toLocaleString()} · ${D} = ${embed.toLocaleString()}
-                                          -------------------
-total                ≈ ${total.toLocaleString()} parameters
-                       (≈ ${(total/1e6).toFixed(1)}M)`;
-  }
-  ids.forEach(i=>document.getElementById(i).oninput=up); up();
-})();
-
-/* §14 Generation strategies */
-(function(){
-  const c=document.getElementById('g-canvas'), ctx=c.getContext('2d');
-  const TIn=document.getElementById('g-T'), KIn=document.getElementById('g-k'), PIn=document.getElementById('g-p');
-  const out=document.getElementById('g-readout');
-  // Fixed set of 20 vocab items with sample logits
-  const logits = [];
-  const labels = [];
-  for(let i=0;i<20;i++){ logits.push(2.5*Math.exp(-i*0.4) + (Math.random()-0.5)*0.3); labels.push('w'+i); }
-  function strategy(){
-    const T=+TIn.value;
-    const ps=softmax(logits.map(z=>z/T));
-    const sorted = ps.map((p,i)=>({p,i})).sort((a,b)=>b.p-a.p);
-    // top-k
-    const k = +KIn.value;
-    const kSet = new Set(sorted.slice(0,k).map(x=>x.i));
-    // top-p (nucleus)
-    const pTh = +PIn.value;
-    let cum=0; const pSet=new Set();
-    for(const it of sorted){ if(cum >= pTh) break; pSet.add(it.i); cum += it.p; }
-    return {ps, kSet, pSet};
-  }
-  function draw(){
-    const W=c.width, H=c.height; ctx.clearRect(0,0,W,H);
-    const {ps, kSet, pSet}=strategy();
-    const mx=Math.max(...ps);
-    const bw=(W-60)/ps.length;
-    ps.forEach((p,i)=>{
-      const x=40+i*bw, h=p/mx*(H-50);
-      const inK = kSet.has(i), inP = pSet.has(i);
-      ctx.fillStyle = (inK && inP) ? '#1F4E79' : (inK || inP) ? '#F9A825' : '#E0E5EB';
-      ctx.fillRect(x+2, H-30-h, bw-4, h);
-      ctx.fillStyle='#555'; ctx.font='10px monospace';
-      ctx.fillText(labels[i], x, H-12);
-      ctx.fillText(p.toFixed(2), x, H-30-h-2);
-    });
-    ctx.fillStyle='#1F4E79'; ctx.font='bold 12px sans-serif';
-    ctx.fillText('● inside BOTH top-k AND top-p', 50, 24);
-    ctx.fillStyle='#F9A825'; ctx.fillText('● inside ONE of them only', 250, 24);
-    ctx.fillStyle='#888'; ctx.fillText('● filtered out', 420, 24);
-    out.textContent = `T = ${(+TIn.value).toFixed(2)}, k = ${+KIn.value}, p = ${(+PIn.value).toFixed(2)}  ·  ` +
-      `top-k keeps ${kSet.size}, top-p keeps ${pSet.size}`;
-  }
-  TIn.oninput=draw; KIn.oninput=draw; PIn.oninput=draw; draw();
-})();
-
-/* §15 HF picker */
-(function(){
-  const sel=document.getElementById('hf-task'); const out=document.getElementById('hf-out');
-  const map={
-    'fill-mask': {arch:'encoder-only (BERT family)', cls:'AutoModelForMaskedLM', ckpt:'bert-base-uncased',
-                  pipe:'pipeline("fill-mask", model="bert-base-uncased")'},
-    'text-generation': {arch:'decoder-only (GPT family)', cls:'AutoModelForCausalLM', ckpt:'gpt2',
-                       pipe:'pipeline("text-generation", model="gpt2")'},
-    'summarization': {arch:'encoder–decoder (T5 / BART)', cls:'AutoModelForSeq2SeqLM', ckpt:'t5-small',
-                     pipe:'pipeline("summarization", model="t5-small")'},
-    'text-classification': {arch:'encoder-only with a classification head', cls:'AutoModelForSequenceClassification',
-                           ckpt:'distilbert-base-uncased-finetuned-sst-2-english',
-                           pipe:'pipeline("sentiment-analysis")'},
-    'token-classification': {arch:'encoder-only with a per-token head', cls:'AutoModelForTokenClassification',
-                            ckpt:'dslim/bert-base-NER', pipe:'pipeline("ner")'},
-    'translation': {arch:'encoder–decoder', cls:'AutoModelForSeq2SeqLM', ckpt:'t5-small',
-                   pipe:'pipeline("translation", model="t5-small")'},
-  };
-  function up(){
-    const v=map[sel.value];
-    out.textContent = `# Task:        ${sel.value}\n# Archetype:   ${v.arch}\n# HF class:    ${v.cls}\n# Checkpoint:  ${v.ckpt}\n\nfrom transformers import pipeline\np = ${v.pipe}`;
-  }
-  sel.onchange=up; up();
-})();
-</script>
+<script src="Tutorial_Topic_5_Transformer_Architecture.js"></script>
+<script src="Demo_Topic_5_Heads.js"></script>
+<script src="Demo_Topic_5_Task_Picker.js"></script>
 </body>
 </html>
