@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Topic 2 Tutorial — Matrices, Perceptrons &amp; Feed-Forward Networks</title>
 <style>
 * { box-sizing: border-box; }
@@ -77,6 +78,20 @@ canvas { background: white; border: 1px solid #E0E5EB; border-radius: 4px; displ
 table.cmp { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 0.92em; }
 table.cmp th, table.cmp td { border: 1px solid #E0E5EB; padding: 8px 12px; text-align: left; }
 table.cmp th { background: #F2F4F7; color: #1F4E79; }
+
+.plain { background: #EAF6EF; border-left: 4px solid #2E7D4F; padding: 12px 18px;
+         margin: 14px 0 18px; border-radius: 4px; }
+.plain b.h { color: #2E7D4F; display: block; margin-bottom: 4px; }
+.plain p { margin: 4px 0; }
+.plain .ex { color: #3b5a48; }
+canvas { max-width: 100%; height: auto; }
+@media (max-width: 640px) { code { overflow-wrap: anywhere; white-space: normal; } pre code { white-space: pre; }
+  .container { padding: 20px 16px; margin: 0; border-radius: 0; }
+  .toc ol { columns: 1; }
+  .row > *, .col { min-width: 0; }
+  canvas { max-width: 100%; height: auto; }
+  table.cmp { display: block; overflow-x: auto; }
+}
 </style>
 </head>
 <body>
@@ -89,6 +104,8 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 <div class="callout">
   <strong>What you should walk away with.</strong> (1) Why one perceptron cannot solve XOR and exactly how a hidden layer fixes it. (2) Fluent matrix-form forward propagation and per-layer shapes. (3) The four standard activations with their derivatives, and the deep-network pathologies they cause. (4) Working knowledge of weight init, dropout, and batch norm as the three classic stabilizers. (5) The confusion-matrix → precision/recall/F1 derivation and the bias-audit you must do before deploying.
 </div>
+
+<div class="plain"><b class="h">New here? Start with the big idea</b><p><a href="../Big_Idea/Topic_2_Big_Idea.html">Why is one line not enough?</a> One question, one thing to play with, about five minutes. The green boxes on this page explain every section in plain words, with a small example.</p></div>
 
 <div class="toc">
   <h3>What's in this tutorial</h3>
@@ -115,6 +132,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- ========== 1. Perceptron ========== -->
 <h2 id="s1">1 · The perceptron model <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>A perceptron is a small committee vote. Every fact has a weight, the votes are added, and if the sum is above zero the answer is yes. The border between yes and no is a straight line.</p><p class="ex"><b>Example.</b> w = (1, 1) and b = −1.5 says yes only when both facts are true: 1 + 1 − 1.5 = 0.5. This is AND.</p></div>
 <p>The simplest neural unit. Given an input vector <code>x</code> and weights <code>w</code> with a bias <code>b</code>:</p>
 <p class="eq-block">
   z = w · x + b,   ŷ = step(z) = { 1 if z ≥ 0,  0 otherwise }
@@ -126,6 +144,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- ========== 2. XOR not linearly separable ========== -->
 <h2 id="s2">2 · XOR is not linearly separable <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>There are 16 possible yes/no rules for two facts. One straight line can handle 14 of them. The two it cannot are "exactly one of them" (XOR) and "both or none".</p><p class="ex"><b>Example.</b> Draw the four corners of a square. Color opposite corners the same. Now try to separate the colors with one line.</p></div>
 <p>XOR returns 1 when its two inputs differ:</p>
 <table class="cmp">
   <tr><th>x₁</th><th>x₂</th><th>XOR(x₁, x₂)</th></tr>
@@ -151,6 +170,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- ========== 3. MLP solves XOR ========== -->
 <h2 id="s3">3 · A hidden layer fixes XOR <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>If one line is not enough, draw two and combine the answers. The hidden layer asks easy questions, and the last neuron puts the answers together.</p><p class="ex"><b>Example.</b> "At least one" and "not both" together mean "exactly one".</p></div>
 <p>Add one hidden layer with a non-linear activation and the network can transform the input plane so the two classes become linearly separable in the new feature space. Geometrically: the hidden layer carves the plane with multiple lines, and the output layer combines them.</p>
 
 <div class="demo">
@@ -167,6 +187,7 @@ table.cmp th { background: #F2F4F7; color: #1F4E79; }
 
 <!-- ========== 4. Matrix-form forward pass ========== -->
 <h2 id="s4">4 · Matrix-form forward propagation <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>One matrix multiplication asks every neuron about every example at once. A row of X is one person, a column of W is one neuron.</p><p class="ex"><b>Example.</b> 256 people with 14 facts, times 14 facts for 64 neurons, gives 256 × 64 opinions.</p></div>
 <p>For a single input vector <code>x</code> of dimension <code>n_in</code>, a weight matrix <code>W</code> of shape <code>(n_in, n_hidden)</code>, a bias vector <code>b</code> of shape <code>(n_hidden,)</code>, and an elementwise activation σ:</p>
 <p class="eq-block">h = σ( W<sup>⊤</sup> · x + b )</p>
 <p>For a batch <code>X</code> of shape <code>(B, n_in)</code> — which is how PyTorch stores data — the formula is even cleaner because everything broadcasts:</p>
@@ -184,6 +205,7 @@ out = h1 @ W2 + b2      # shape (4, 1)  -> 4 raw logits</pre>
 
 <!-- ========== 5. Shape calculator ========== -->
 <h2 id="s5">5 · Shape calculator for an MLP <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Matrices connect like pipes: the end of one must fit the start of the next. The two inner numbers must match, and then they disappear.</p><p class="ex"><b>Example.</b> (32, <b>14</b>) @ (<b>14</b>, 64) gives (32, 64). When Python complains about shapes, write them down and look at the inner numbers.</p></div>
 <div class="demo">
   <h3>Demo · Configure layer sizes, see every shape</h3>
   <p>The exercise is to make this arithmetic automatic. Tweak any input and the calculator updates the shape of every tensor.</p>
@@ -199,6 +221,7 @@ out = h1 @ W2 + b2      # shape (4, 1)  -> 4 raw logits</pre>
 
 <!-- ========== 6. Activations and derivatives ========== -->
 <h2 id="s6">6 · Activations and their derivatives <span class="tag interactive">interactive</span><span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The activation is the bend. Without it, ten layers are still one straight line. The slope of the bend decides how much blame can pass through.</p><p class="ex"><b>Example.</b> The sigmoid has a slope of at most 0.25. ReLU has a slope of 1 for every positive number. That is why deep networks use ReLU.</p></div>
 <p>Activation functions are the source of non-linearity. The shape of an activation matters; the shape of its <em>derivative</em> matters even more — because that derivative is exactly what backprop multiplies through.</p>
 <table class="cmp">
   <tr><th>Activation</th><th>σ(z)</th><th>σ′(z)</th><th>Typical use</th></tr>
@@ -216,6 +239,7 @@ out = h1 @ W2 + b2      # shape (4, 1)  -> 4 raw logits</pre>
 
 <!-- ========== 7. Backprop on an MLP ========== -->
 <h2 id="s7">7 · Backpropagation through a small MLP <span class="tag math">math</span><span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>First the numbers go forward, then the blame goes backward through the same weights. The gradient of a weight is what came in, times the blame that came back.</p><p class="ex"><b>Example.</b> Check yourself: a gradient always has the same shape as its weight.</p></div>
 <p>A two-layer MLP is the smallest model you can actually backprop by hand:</p>
 <p class="eq-block">
   z₁ = W₁ · x + b₁,  a₁ = σ(z₁),  z₂ = W₂ · a₁ + b₂,  ŷ = σ(z₂),  L = ½(ŷ − y)²
@@ -246,6 +270,7 @@ out = h1 @ W2 + b2      # shape (4, 1)  -> 4 raw logits</pre>
 
 <!-- ========== 8. Vanishing/exploding gradients ========== -->
 <h2 id="s8">8 · Vanishing and exploding gradients <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Whisper a message through many people. A little is lost each time and at the end nothing arrives (vanishing), or everybody exaggerates (exploding).</p><p class="ex"><b>Example.</b> 0.25 through 10 layers is 0.000001. 1.5 through 20 layers is 3,325.</p></div>
 <p>When you stack many layers with saturating activations, the gradient that reaches the early layers is a product of many small numbers (vanishing), or many large numbers (exploding). Symptoms and fixes:</p>
 <table class="cmp">
   <tr><th>Pathology</th><th>Symptom</th><th>Fixes</th></tr>
@@ -283,6 +308,7 @@ out = h1 @ W2 + b2      # shape (4, 1)  -> 4 raw logits</pre>
 
 <!-- ========== 9. Weight init ========== -->
 <h2 id="s9">9 · Weight initialization: zero, normal, Xavier, He <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>If all weights start equal, all neurons stay twins forever and learn the same thing. If they start huge, the bend is flat there and nothing learns. Start random, small, and matched to the size of the layer.</p><p class="ex"><b>Example.</b> He for ReLU, Xavier for tanh. PyTorch already chooses something reasonable.</p></div>
 <p>Bad init is one of the most common reasons a network "won't train." Four standard schemes:</p>
 <ul>
   <li><strong>All zeros.</strong> All hidden units learn the same thing — broken symmetry; the network reduces to a single linear unit. Never use for hidden layers.</li>
@@ -306,6 +332,7 @@ out = h1 @ W2 + b2      # shape (4, 1)  -> 4 raw logits</pre>
 
 <!-- ========== 10. Dropout ========== -->
 <h2 id="s10">10 · Dropout, visualized <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>At every training step some neurons take the day off. Nobody can rely on one colleague, so everybody learns something useful. In the real game all of them play.</p><p class="ex"><b>Example.</b> Do not forget <code>model.eval()</code> before you predict, or the players keep taking days off.</p></div>
 <p>Dropout randomly zeroes a fraction <code>p</code> of hidden units during training (and rescales the survivors by <code>1/(1−p)</code> to keep the expected activation the same). It prevents co-adaptation: the network cannot rely on any single unit always being there, so units learn more robust features. At inference time dropout is turned off (<code>model.eval()</code> handles this).</p>
 <div class="demo">
   <h3>Demo · A single hidden layer under dropout</h3>
@@ -321,6 +348,7 @@ out = h1 @ W2 + b2      # shape (4, 1)  -> 4 raw logits</pre>
 
 <!-- ========== 11. Batch norm ========== -->
 <h2 id="s11">11 · Batch normalization, conceptually <span class="tag math">math</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Each layer gets its input in a comfortable size: average 0, spread 1. Then training is calmer and you can take larger steps.</p><p class="ex"><b>Example.</b> Like a sound engineer who sets every microphone to the same level before mixing.</p></div>
 <p>BatchNorm normalizes activations along the batch dimension at each layer:</p>
 <p class="eq-block">
   ẑ = (z − μ_B) / √(σ²_B + ε),  out = γ · ẑ + β
@@ -338,6 +366,7 @@ out = h1 @ W2 + b2      # shape (4, 1)  -> 4 raw logits</pre>
 
 <!-- ========== 12. Loss functions for classification ========== -->
 <h2 id="s12">12 · Loss for classification: BCE, cross-entropy, softmax <span class="tag math">math</span><span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The loss asks: how much probability did you give to the truth? Confident and wrong is expensive. Logits are the raw scores before they become probabilities.</p><p class="ex"><b>Example.</b> Truth given 0.9 costs 0.11, given 0.01 costs 4.6. A yes/no loss stuck at 0.693 means the model answers "50%" to everything.</p></div>
 <p>For classification you almost always use a probabilistic loss. Three patterns you must recognize:</p>
 <h4>Binary classification</h4>
 <p>Output one logit <code>z</code>; apply sigmoid; use BCE.</p>
@@ -353,6 +382,7 @@ out = h1 @ W2 + b2      # shape (4, 1)  -> 4 raw logits</pre>
 
 <!-- ========== 13. Confusion matrix derivation ========== -->
 <h2 id="s13">13 · Confusion matrix → precision, recall, F1 <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>Four boxes: right alarm, false alarm, missed, and rightly quiet. <b>Precision</b>: how many of my alarms were true? <b>Recall</b>: how many of the real cases did I catch?</p><p class="ex"><b>Example.</b> A smoke detector should have high recall. You accept some burnt toast.</p></div>
 <p>For a binary classifier the four cells of the confusion matrix are:</p>
 <table class="cmp">
   <tr><th></th><th>predicted positive</th><th>predicted negative</th></tr>
@@ -382,6 +412,7 @@ out = h1 @ W2 + b2      # shape (4, 1)  -> 4 raw logits</pre>
 
 <!-- ========== 14. ROC ========== -->
 <h2 id="s14">14 · ROC curve and AUC <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>The threshold is a dial between "alarm at everything" and "never alarm". The ROC curve shows all positions of the dial. AUC is one number for the whole curve.</p><p class="ex"><b>Example.</b> AUC 0.5 is a coin. AUC 0.9: take one real case and one other, and the model ranks them correctly 9 times out of 10.</p></div>
 <p>Threshold a classifier's predicted probabilities at every possible value and plot (FPR, TPR) — that's the ROC curve. The area under it (AUC) is a single number summary; AUC = 1 is a perfect classifier, AUC = 0.5 is random guessing.</p>
 <p>AUC is also <em>threshold-free</em> — it does not depend on where you set the decision boundary. That is why teams report it alongside the threshold-dependent confusion matrix.</p>
 <div class="demo">
@@ -398,6 +429,7 @@ out = h1 @ W2 + b2      # shape (4, 1)  -> 4 raw logits</pre>
 
 <!-- ========== 15. Calibration ========== -->
 <h2 id="s15">15 · Calibration plots <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>If the model says 70% for many people, about 70 of 100 should really be yes. Then you can take its probabilities seriously.</p><p class="ex"><b>Example.</b> A weather app that says "90% rain" and is right half of the time is badly calibrated.</p></div>
 <p>A calibration plot bins predictions by predicted probability and plots, for each bin, the empirical positive rate. A perfectly calibrated classifier lies on the diagonal: when it says "70%", the true positive rate among those predictions is also 70%.</p>
 <p>Most deep networks are <strong>over-confident</strong> — their predicted probabilities are too extreme. <em>Temperature scaling</em> (dividing logits by a scalar before softmax) is the standard cheap fix.</p>
 <div class="demo">
@@ -412,6 +444,7 @@ out = h1 @ W2 + b2      # shape (4, 1)  -> 4 raw logits</pre>
 
 <!-- ========== 16. sklearn Pipeline ========== -->
 <h2 id="s16">16 · scikit-learn Pipeline structure <span class="tag code">code</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>One box that contains the cleaning steps and the model together. What happened to the training data then happens to every new row, in the same order.</p><p class="ex"><b>Example.</b> It also stops a common leak: the scaler learns only from the training data.</p></div>
 <p>For tabular data the preprocessing must travel with the model. The standard pattern combines a <code>ColumnTransformer</code> (different transforms for numeric and categorical columns) with a model in a single <code>Pipeline</code>:</p>
 <pre>num_cols = ["age", "education_num", "hours_per_week"]
 cat_cols = ["workclass", "occupation", "sex"]
@@ -437,6 +470,7 @@ joblib.dump(pipe, "model.joblib")    # the WHOLE pipeline, including the fitted 
 
 <!-- ========== 17. Bias audit ========== -->
 <h2 id="s17">17 · Bias audit by protected attribute <span class="tag interactive">interactive</span></h2>
+<div class="plain"><b class="h">In plain words</b><p>One good average can hide two very different groups. Count the mistakes for each group separately and put the numbers next to each other.</p><p class="ex"><b>Example.</b> 12 of 100 good customers refused in one group, 54 of 100 in the other. The overall accuracy never told you.</p></div>
 <p>Overall accuracy hides per-group disparities. A defensible model card reports, for every protected attribute, both <em>false-positive rate</em> and <em>false-negative rate</em> per group, then comments on the gap.</p>
 <p class="eq-block">
   FPR<sub>group g</sub> = FP<sub>g</sub> / (FP<sub>g</sub> + TN<sub>g</sub>),
