@@ -8,9 +8,10 @@ The file checks your work and stops at the first TODO that is not finished.
 Install once:  pip install numpy pillow matplotlib
 Run:           python w14_thu_hand_chair_shoe.py
 
-Simulator or robot? The same file does both. On your laptop it drives a simulated robot.
-Upload it to the robot together with jetank_lab.py, and it drives the real one.
-                                                                     Created by Isac Artzi
+Simulator or robot? Both. On your laptop this file drives a simulated robot. Upload it to the
+robot together with jetank_lab.py, and the real one moves too. Checks that need a prepared
+scene always use the simulator, so they also work there.
+                                             © 2026 SenSym, LLC and Isac Artzi
 """
 import csv
 
@@ -55,9 +56,9 @@ def score(rows):
 
 
 model = step(1, "Train", train, lambda m: sorted(m.labels) == sorted(NAMES) and m.W is not None, "jl.Softmax().fit(X, labels)")
-b = [jl.connect() for _ in range(3)]
+b = [jl.connect("sim") for _ in range(3)]
 step(2, "React", lambda: [react(b[0], "chair"), react(b[1], "hand"), react(b[2], "shoe", 30)] and [q.truth()[0] - 40 for q in b], lambda d: d[0] < -8 and 2 < d[1] < 9 and d[2] > 12 and b[2].arm_xy == (100.0, 100.0), "bot.drive(-15) goes backward. Do not forget return name.")
-step(3, "Not sure", lambda: [recognize(model, jl.picture("shoe", 99))[0], recognize(model, jl.connect().frame())[0], recognize(model, jl.picture("shoe", 99), 1.1)[0]], lambda r: r == ["shoe", "unknown", "unknown"], "Two reasons for unknown: no crop, or p < sure.")
+step(3, "Not sure", lambda: [recognize(model, jl.picture("shoe", 99))[0], recognize(model, jl.connect("sim").frame())[0], recognize(model, jl.picture("shoe", 99), 1.1)[0]], lambda r: r == ["shoe", "unknown", "unknown"], "Two reasons for unknown: no crop, or p < sure.")
 step(4, "Score", lambda: score([{"truth": "hand", "said": "hand"}, {"truth": "chair", "said": "shoe"}]), lambda s: s == .5, "Compare the two columns.")
 model.save("object_model.npz")
 

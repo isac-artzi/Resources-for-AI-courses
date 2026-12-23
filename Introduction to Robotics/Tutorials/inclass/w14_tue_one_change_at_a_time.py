@@ -8,9 +8,9 @@ The file checks your work and stops at the first TODO that is not finished.
 Install once:  pip install numpy pillow matplotlib
 Run:           python w14_tue_one_change_at_a_time.py
 
-Simulator or robot? The same file does both. On your laptop it drives a simulated robot.
-Upload it to the robot together with jetank_lab.py, and it drives the real one.
-                                                                     Created by Isac Artzi
+Simulator or robot? This file works with pictures and numbers, so no real robot moves.
+It runs in the same way in the browser, on your laptop and on the robot.
+                                             © 2026 SenSym, LLC and Isac Artzi
 """
 import math
 
@@ -38,7 +38,7 @@ def success(end_cm, tolerance=1.0):
 
 def one_try(version, seed):
     """Drive with the settings of a version, and return the distance in cm. The floor is slippery today."""
-    bot = jl.connect(seed=seed, noise=2.0)
+    bot = jl.connect("sim", seed=seed, noise=2.0)            # "robot" in place of "sim" uses the real one, and asks you to measure
     bot.cal.update({"cm_per_s": 12.45, "left_trim": 1.0})
     bot.cal.update(version)
     bot.mark(); bot.drive(TARGET)

@@ -8,9 +8,9 @@ The file checks your work and stops at the first TODO that is not finished.
 Install once:  pip install numpy pillow matplotlib
 Run:           python w10_thu_faster_loop.py
 
-Simulator or robot? The same file does both. On your laptop it drives a simulated robot.
-Upload it to the robot together with jetank_lab.py, and it drives the real one.
-                                                                     Created by Isac Artzi
+Simulator or robot? This file works with pictures and numbers, so no real robot moves.
+It runs in the same way in the browser, on your laptop and on the robot.
+                                             © 2026 SenSym, LLC and Isac Artzi
 """
 import time
 
@@ -70,7 +70,7 @@ step(4, "Choose", lambda: choose([(1, 20, 100), (2, 6, 97), (4, 2, 80)]), lambda
 tests = []
 for k in range(60):
     name = ("red", "yellow", "green")[k % 3]
-    tests.append((name, jl.connect(world=[jl.thing("ball", 42 + 2.6 * k, 84 + 1.7 * (k % 8), base=6.5, color=name)], start=(12, 90, 0), seed=k).frame()))
+    tests.append((name, jl.connect("sim", world=[jl.thing("ball", 42 + 2.6 * k, 84 + 1.7 * (k % 8), base=6.5, color=name)], start=(12, 90, 0), seed=k).frame()))
 table = []
 print("\n  skip   time      right   blind cm at 20 cm/s")
 for skip in (1, 2, 4, 8, 16, 32):
