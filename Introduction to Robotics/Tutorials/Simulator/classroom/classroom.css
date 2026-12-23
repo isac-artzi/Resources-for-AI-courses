@@ -1,0 +1,63 @@
+/* The page for instructors. © 2026 SenSym, LLC and Isac Artzi */
+body.plain {
+  height: auto;
+  min-height: 100%;
+}
+.wide {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  max-width: 1150px;
+  width: 100%;
+  margin: 0 auto;
+  flex: 1;
+  align-content: start;
+}
+.wide .panel {
+  overflow: visible;
+  padding: 18px 22px;
+}
+.wide h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+}
+.wide .field select,
+.wide .field textarea {
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+#link {
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px 10px;
+  margin: 10px 0;
+}
+legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+#locks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+header a.quiet {
+  color: #eceafd;
+}
+#results {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+#results th,
+#results td {
+  white-space: nowrap;
+  padding-right: 14px;
+}

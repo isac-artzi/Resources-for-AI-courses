@@ -20,8 +20,8 @@ The tutorial files in this folder are HTML. **Use the links** - github.com displ
 ## In this folder
 
 - [`Tutorials/`](./Tutorials) - lecture notes, exercises, big idea pages, the browser simulator (source files)
-- [`Tutorials/inclass/`](./Tutorials/inclass) - 30 starter files with TODOs, and the robot library: `jetank_lab.py` (simulated and real robot), `jetank_world.py` and `jetank_eye.py` (scenes and camera of the simulator)
-- [`Tutorials/Simulator/`](./Tutorials/Simulator) - the SenSym Robot Simulator: `Robot_Simulator.html`, its scripts, example programs, and the recorded voice of the tour
+- [`Tutorials/inclass/`](./Tutorials/inclass) - 30 starter files with TODOs, and the robot library: `jetank_lab.py` (simulated and real robot), `jetank_world.py` and `jetank_eye.py` (scenes and camera of the simulator), `jetank_challenges.py` (challenges with stars)
+- [`Tutorials/Simulator/`](./Tutorials/Simulator) - the SenSym Robot Simulator: `Robot_Simulator.html`, the page for instructors, example programs and tests. [`DEVELOPERS.md`](./Tutorials/Simulator/DEVELOPERS.md) explains how it is built and how to add to it
 - [`Project Templates/`](./Project%20Templates) - eight complete, tested projects
 
 ## One library, two bodies
@@ -45,9 +45,24 @@ Needs only `numpy`, `pillow` and `matplotlib`. Works with Python 3.6 (the robot)
 - Six camera views, a map with positions, and the current action of every robot
 - A scene builder: mazes, tunnels, ramps, bridges, trees, cubes to grab, several robots
 - Physics for pushing, weight, slopes, rolling, falling and collisions
-- Eight example programs and the 30 class activities in one menu
+- Nine example programs, eight challenges and the 30 class activities in one menu
 
-Build a scene with the mouse, or write it in Python:
+**For learning**
+
+- **Challenges** - eight tasks with one to three stars. Each one is played in three different rooms, so remembered numbers are not enough
+- **Steps** - line by line, forward and backward, with all variables and the robot at that moment
+- **Charts** - speed, distance, energy, battery, and every number that a program writes with `log()`. Click to jump to a moment, or download as CSV
+- **Compare** - two runs at the same time in the same room, with time, distance, bumps and energy
+- **Errors in plain words** - what happened, in which line, and what to try. The original Python message is one click away
+
+**For sharing and teaching**
+
+- **Share** - a link that contains the whole program, for a Padlet post. A program from a link never starts by itself
+- **More** - record a replay as a video, drive like your real robot (from its calibration file), export results
+- **[Page for instructors](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Simulator/Instructor.html)** - make links for assignments with locked commands, and collect the results of a class in a table. A student can change a result file, so run the program again when it counts
+- The scene builder also works with the keyboard and a screen reader
+
+Build a scene with the scene builder, or write it in Python:
 
 ```python
 world = jl.World(size=(240, 180))
