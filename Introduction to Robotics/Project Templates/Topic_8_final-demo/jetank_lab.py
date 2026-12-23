@@ -41,6 +41,10 @@ FEET, INCH = 30.48, 2.54
 
 DEFAULT_CALIBRATION = {"left_trim": 1.0, "right_trim": 1.0, "cm_per_s": 12.0,
                        "deg_per_s": 90.0, "drive_speed": 0.4, "turn_speed": 0.4, "focal": SIM_FOCAL}
+_STANDARD = dict(DEFAULT_CALIBRATION)
+
+
+BODY = {"speed": 1.0, "turn": 1.0, "pull": 0.05}     # the body of every simulated robot. behave_like() changes it
 
 
 def clamp(value, low, high):
@@ -351,7 +355,7 @@ class SimRobot(RobotBase):
         self.things = list(world) if isinstance(world, (list, tuple)) else WORLDS[world]()
         self.x, self.y, self.h = [float(v) for v in start]
         self.noise, self.limit = float(noise), limit
-        self.weak_left = 1.0 - 0.05 * self.noise           # no two motors are the same
+        self.weak_left = 1.0 - BODY["pull"] * self.noise           # no two motors are the same
         self._l = self._r = 0.0
         self._t, self._volts, self._grip, self._tilt = 0.0, 12.3, 1.0, 0.0
         self.bumps, self._touching = 0, False
@@ -377,12 +381,12 @@ class SimRobot(RobotBase):
         if power <= 0:
             return 0.0
         slip = 1.0 + self.rng.normal(0, 0.10) * self.noise
-        return math.copysign(power * 45.0 * gain * slip * (self._volts / 12.0), command)
+        return math.copysign(power * 45.0 * BODY["speed"] * gain * slip * (self._volts / 12.0), command)
 
     def wait(self, seconds):
         for _ in range(max(1, int(round(seconds / self.DT)))):
             vl, vr = self._speed(self._l, self.weak_left), self._speed(self._r, 1.0)
-            self.h = wrap(self.h + math.degrees((vr - vl) / TRACK) * self.DT)
+            self.h = wrap(self.h + math.degrees((vr - vl) / TRACK * BODY["turn"]) * self.DT)
             v, a = (vl + vr) / 2.0, math.radians(self.h)
             nx, ny = self.x + v * math.cos(a) * self.DT, self.y + v * math.sin(a) * self.DT
             cx, cy = clamp(nx, 11, self.room[0] - 11), clamp(ny, 11, self.room[1] - 11)
@@ -555,6 +559,30 @@ def connect(mode="auto", **options):
         _REAL["robot"] = RealRobot(**options)
     _REAL["robot"].restart()
     return _REAL["robot"]
+
+
+def behave_like(calibration=None):
+    """Give every simulated robot of this program the body of a real one, from its calibration (a dictionary, or
+    the name of a file that save_calibration() wrote). Without an argument: the standard robot again."""
+    if isinstance(calibration, str):
+        with open(calibration) as f:
+            calibration = json.load(f)
+    DEFAULT_CALIBRATION.clear()
+    DEFAULT_CALIBRATION.update(_STANDARD)
+    BODY.update(speed=1.0, turn=1.0, pull=0.05)
+    if not calibration:
+        return
+    c = dict(_STANDARD, **{k: float(v) for k, v in calibration.items() if k in _STANDARD})
+    if not (1 <= c["cm_per_s"] <= 100 and 5 <= c["deg_per_s"] <= 720 and 0.5 <= c["left_trim"] <= 1.5
+            and 0.15 <= c["drive_speed"] <= 1 and 0.15 <= c["turn_speed"] <= 1):
+        raise ValueError("These calibration numbers do not look like a JETANK: %s" % c)
+    s, k = c["drive_speed"], 45.0 * 12.2 / 12.0                     # what the standard body does with this command
+    BODY["pull"] = 1 - (s - .12) / max(.01, s * c["left_trim"] / c["right_trim"] - .12)
+    BODY["speed"] = c["cm_per_s"] / (k * (s - .12))
+    turn = math.degrees(k * BODY["speed"] * (c["turn_speed"] - .12) * (2 - BODY["pull"]) / TRACK)
+    BODY["turn"] = c["deg_per_s"] / turn
+    c["focal"] = SIM_FOCAL                                          # the simulated camera keeps its own lens
+    DEFAULT_CALIBRATION.update(c)
 
 
 def _world():
