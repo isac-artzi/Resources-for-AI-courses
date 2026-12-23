@@ -681,6 +681,7 @@ def _name(what):
 class _Plan(object):
     """ada.plan.go_to(...) describes the work, world.together(...) does it."""
     COMMANDS = ("go_to", "pick", "place", "drive", "turn", "arm_to", "gripper", "look", "wait", "wave", "back_off", "say", "follow")
+    LOCKED = ()              # see forbid() in jetank_challenges.py
 
     def __init__(self, robot):
         self._robot = robot
@@ -688,6 +689,8 @@ class _Plan(object):
     def __getattr__(self, name):
         if name not in self.COMMANDS:
             raise AttributeError("A plan knows these commands: " + ", ".join(self.COMMANDS))
+        if name in self.LOCKED:
+            raise PermissionError("The command %s() is locked in this exercise. Find another way." % name)
         return getattr(self._robot, "_do_" + name)
 
 
@@ -702,7 +705,7 @@ class WorldRobot(Eye, jl.RobotBase):
         self.x, self.y, self.h = float(x), float(y), float(heading)
         self.z, self.pitch, self.roll, self._vz = world.ground(self.x, self.y), 0.0, 0.0, 0.0
         self._l = self._r = self._vl = self._vr = 0.0
-        self.weak_left = 1.0 - 0.05 * self.noise
+        self.weak_left = 1.0 - jl.BODY["pull"] * self.noise
         self._volts, self._grip, self._tilt, self._pan, self._zoom = 12.3, 1.0, 0.0, 0.0, 1.0
         self._arm_from = self._arm_to = self.arm_xy = (float(TUCK[0]), float(TUCK[1]))
         self._arm_t0 = self._arm_dt = 0.0
@@ -816,7 +819,7 @@ class WorldRobot(Eye, jl.RobotBase):
         if power <= 0:
             return 0.0
         slip = 1.0 + self.rng.normal(0, 0.10) * self.noise
-        return math.copysign(power * 45.0 * gain * slip * (self._volts / 12.0) * load, command)
+        return math.copysign(power * 45.0 * jl.BODY["speed"] * gain * slip * (self._volts / 12.0) * load, command)
 
     def _move(self):
         w, dt = self.world, self.world.DT
@@ -832,7 +835,7 @@ class WorldRobot(Eye, jl.RobotBase):
             self._vl = self._vr = 0.0
         moving = self._vl or self._vr
         if moving:
-            v, turn = (self._vl + self._vr) / 2.0, math.degrees((self._vr - self._vl) / jl.TRACK) * dt
+            v, turn = (self._vl + self._vr) / 2.0, math.degrees((self._vr - self._vl) / jl.TRACK * jl.BODY["turn"]) * dt
             a, c = math.radians(self.h + turn / 2), math.cos(math.radians(self.pitch))
             dx, dy = v * c * math.cos(a) * dt, v * c * math.sin(a) * dt
             hit = self._try(dx, dy, turn)
