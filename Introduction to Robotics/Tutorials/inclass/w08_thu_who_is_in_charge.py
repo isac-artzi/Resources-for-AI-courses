@@ -8,9 +8,10 @@ The file checks your work and stops at the first TODO that is not finished.
 Install once:  pip install numpy pillow matplotlib
 Run:           python w08_thu_who_is_in_charge.py
 
-Simulator or robot? The same file does both. On your laptop it drives a simulated robot.
-Upload it to the robot together with jetank_lab.py, and it drives the real one.
-                                                                     Created by Isac Artzi
+Simulator or robot? Both. On your laptop this file drives a simulated robot. Upload it to the
+robot together with jetank_lab.py, and the real one moves too. Checks that need a prepared
+scene always use the simulator, so they also work there.
+                                             © 2026 SenSym, LLC and Isac Artzi
 """
 # --- the robot library of this course: from this folder, or downloaded once ---
 try:

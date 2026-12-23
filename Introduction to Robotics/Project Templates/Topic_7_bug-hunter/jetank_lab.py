@@ -16,8 +16,12 @@ Needs numpy and pillow (matplotlib for the maps). Written for Python 3.6 and new
 because the Jetson Nano image of the robot still uses 3.6.
 
 The simulator is a teaching model. Its speeds, errors and pictures are plausible, not measured
-from your robot. That is why you calibrate the real one.          Created by Isac Artzi
+from your robot. That is why you calibrate the real one.
+
+© 2026 SenSym, LLC and Isac Artzi, https://sensym.ai
+Developed by SenSym and Isac Artzi. Nothing was taken from proprietary sources.
 """
+import atexit
 import csv
 import json
 import math
@@ -193,8 +197,13 @@ class RealRobot(RobotBase):
         self._servo, self._base = TTLServo, Robot()
         self._camera = Camera.instance(width=SIZE, height=SIZE)
         self._t0 = time.time()
+        atexit.register(self._goodbye)
         time.sleep(1.0)
         self.stop()
+
+    def _goodbye(self):                              # the end of the program, also after an error
+        self.stop()
+        self._camera.stop()
 
     def now(self):
         return time.time() - self._t0
@@ -227,9 +236,9 @@ class RealRobot(RobotBase):
         raw = smbus.SMBus(1).read_word_data(0x41, 0x02)
         return ((((raw & 0xFF) << 8) | (raw >> 8)) >> 3) * 0.004
 
-    def close(self):
-        self.stop()
-        self._camera.stop()
+    def restart(self):
+        """A new connect() in the same program: clock and notes start again, the camera stays on."""
+        self._t0, self.rows = time.time(), []
 
 
 # ------------------------------------------------------------------ the simulated world
@@ -521,17 +530,53 @@ class SimRobot(RobotBase):
 _LIVE = []                    # the simulated robots of this program (the browser simulator replays them)
 
 
+_REAL = {}                    # the real robot of this program: a second connect() returns the same one
+
+
+def on_robot():
+    """True when the program runs on the real robot."""
+    mode = os.environ.get("JETANK_MODE", "")
+    if mode:
+        return mode == "robot"
+    try:
+        import jetbot                                # noqa: F401   only the robot has this
+        return True
+    except ImportError:
+        return False
+
+
 def connect(mode="auto", **options):
     """Connect to a robot. mode: 'auto' (default), 'sim' or 'robot'."""
     if mode == "auto":
-        mode = os.environ.get("JETANK_MODE", "")
-        if not mode:
-            try:
-                import jetbot                        # noqa: F401   only the robot has this
-                mode = "robot"
-            except ImportError:
-                mode = "sim"
-    return RealRobot(**options) if mode == "robot" else SimRobot(**options)
+        mode = "robot" if on_robot() else "sim"
+    if mode != "robot":
+        return SimRobot(**options)
+    if "robot" not in _REAL:
+        _REAL["robot"] = RealRobot(**options)
+    _REAL["robot"].restart()
+    return _REAL["robot"]
+
+
+def _world():
+    """The big simulator lives in its own files. Download them once when they are not here."""
+    for name in ("jetank_eye", "jetank_world"):
+        try:
+            module = __import__(name)
+        except ImportError:
+            import urllib.request
+            urllib.request.urlretrieve("https://raw.githubusercontent.com/isac-artzi/Resources-for-AI-courses/main/Introduction%20to%20Robotics/Tutorials/inclass/" + name + ".py", name + ".py")
+            module = __import__(name)
+    return module
+
+
+def World(**options):
+    """Build your own world with walls, ramps, trees and several robots (simulator only). See jetank_world.py."""
+    return _world().World(**options)
+
+
+def random_maze(rows=4, cols=5, seed=1):
+    """A maze as text, for world.maze()."""
+    return _world().random_maze(rows, cols, seed)
 
 
 # ------------------------------------------------------------------ seeing (you write these first, in class)
