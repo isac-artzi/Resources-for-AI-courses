@@ -8,9 +8,10 @@ The file checks your work and stops at the first TODO that is not finished.
 Install once:  pip install numpy pillow matplotlib
 Run:           python w12_thu_shape_dance.py
 
-Simulator or robot? The same file does both. On your laptop it drives a simulated robot.
-Upload it to the robot together with jetank_lab.py, and it drives the real one.
-                                                                     Created by Isac Artzi
+Simulator or robot? Both. On your laptop this file drives a simulated robot. Upload it to the
+robot together with jetank_lab.py, and the real one moves too. Checks that need a prepared
+scene always use the simulator, so they also work there.
+                                             © 2026 SenSym, LLC and Isac Artzi
 """
 import math
 import os
@@ -65,10 +66,10 @@ def recognize(frame, model, sure=0.6):
 labels = ["circle", "square", "triangle"] * 12
 model = jl.Softmax.load("shape_model.npz") if os.path.exists("shape_model.npz") else jl.Softmax().fit([jl.crop16(jl.picture(n, k)) for k, n in enumerate(labels)], labels)
 step(1, "Corner", lambda: [corner(4), corner(3)], lambda r: r == [90, 120], "360 / sides")
-test = jl.connect()
+test = jl.connect("sim")
 step(2, "Polygon", lambda: drive_polygon(test, 4), lambda r: r and test.now() > 8, "for _ in range(sides): ...")
 step(3, "Circle", lambda: circle_speeds(16, 10, 16), lambda r: np.allclose(r, (5, 15)), "Two formulas, only the sign is different.")
-step(4, "Recognize", lambda: [recognize(jl.picture("triangle", 50), model), recognize(jl.connect().frame(), model)], lambda r: r == ["triangle", "nothing"], "Check crop is None first.")
+step(4, "Recognize", lambda: [recognize(jl.picture("triangle", 50), model), recognize(jl.connect("sim").frame(), model)], lambda r: r == ["triangle", "nothing"], "Check crop is None first.")
 
 DANCE = {"circle": drive_circle, "square": lambda b: drive_polygon(b, 4), "triangle": lambda b: drive_polygon(b, 3, 25)}
 print()
