@@ -8,9 +8,10 @@ The file checks your work and stops at the first TODO that is not finished.
 Install once:  pip install numpy pillow matplotlib
 Run:           python w09_thu_traffic_light_robot.py
 
-Simulator or robot? The same file does both. On your laptop it drives a simulated robot.
-Upload it to the robot together with jetank_lab.py, and it drives the real one.
-                                                                     Created by Isac Artzi
+Simulator or robot? Both. On your laptop this file drives a simulated robot. Upload it to the
+robot together with jetank_lab.py, and the real one moves too. Checks that need a prepared
+scene always use the simulator, so they also work there.
+                                             © 2026 SenSym, LLC and Isac Artzi
 """
 import matplotlib
 matplotlib.use("Agg")
@@ -52,9 +53,9 @@ def reaction_time(rows, color, shown_at):
 
 
 ball = lambda c: jl.picture("ball", 3, color=c)
-step(1, "Main color", lambda: [main_color(ball("red")), main_color(ball("green")), main_color(ball("yellow")), main_color(jl.connect().frame())], lambda r: r == ["red", "green", "yellow", "none"], "max(counts, key=counts.get)")
+step(1, "Main color", lambda: [main_color(ball("red")), main_color(ball("green")), main_color(ball("yellow")), main_color(jl.connect("sim").frame())], lambda r: r == ["red", "green", "yellow", "none"], "max(counts, key=counts.get)")
 step(2, "The table", lambda: SPEED or None, lambda s: s["red"] == 0 and s["none"] == 0 and s["green"] > s["yellow"] > 0.12, "Four entries. Below 0.12 the tracks do not move.")
-bot = jl.connect(world="traffic")                # the aide shows green at 1 s, yellow at 5 s, red at 9 s
+bot = jl.connect("sim", world="traffic")                # the aide shows green at 1 s, yellow at 5 s, red at 9 s
 seen = step(3, "Obey", lambda: obey(bot, 13), lambda s: set(s) == {"none", "green", "yellow", "red"}, "Remove the break when your lines are there.")
 times = step(4, "Reaction", lambda: {c: reaction_time(bot.rows, c, t) for c, t in (("green", 1), ("yellow", 5), ("red", 9))}, lambda d: all(0 <= v < 1 for v in d.values()), 'next(r["t"] for r in rows if r["color"] == color) - shown_at')
 print()
@@ -67,3 +68,6 @@ fig, ax = plt.subplots(figsize=(8, 3.4))
 ax.bar(t, [max(x, .02) for x in v], width=.11, color=[paint[r["color"]] for r in bot.rows])
 ax.set(xlabel="time (s)", ylabel="speed command", title="What it saw (color) and what it did (height)")
 fig.tight_layout(); fig.savefig("w09_traffic.png", dpi=120); bot.close(); print("  Chart saved as w09_traffic.png, log saved as w09_traffic_log.csv")
+if jl.on_robot():                                # now for real: your partner holds the cards for 20 seconds
+    with jl.connect() as real:
+        obey(real, 20)

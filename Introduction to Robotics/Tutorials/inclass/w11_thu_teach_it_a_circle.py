@@ -8,9 +8,9 @@ The file checks your work and stops at the first TODO that is not finished.
 Install once:  pip install numpy pillow matplotlib
 Run:           python w11_thu_teach_it_a_circle.py
 
-Simulator or robot? The same file does both. On your laptop it drives a simulated robot.
-Upload it to the robot together with jetank_lab.py, and it drives the real one.
-                                                                     Created by Isac Artzi
+Simulator or robot? This file works with pictures and numbers, so no real robot moves.
+It runs in the same way in the browser, on your laptop and on the robot.
+                                             © 2026 SenSym, LLC and Isac Artzi
 """
 import csv
 import os

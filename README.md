@@ -20,7 +20,7 @@ course-agnostic survey of cloud deployment architectures:
 | 📗 **[Intro to Machine Learning](#intro-to-machine-learning)** | Course tutorials **and single-tier project templates** (Streamlit + SQLite + pandas + scikit-learn) covering the classical ML toolkit. |
 | 📕 **[Natural Language Processing](#natural-language-processing)** | Course lecture notes, exercises, and **starter skeletons** on the same three-cloud stack — infrastructure finished, the NLP layer left to build. |
 | 📙 **[Reinforcement Learning](#reinforcement-learning)** | Course tutorials, exercises, and **complete agent templates** on a two-cloud, three-tier stack — train in PyTorch, serve in NumPy. |
-| 🤖 **[Introduction to Robotics](#introduction-to-robotics)** | Lecture notes, 30 in-class activities, **eight complete projects** and a **browser robot simulator**. The same Python file runs in the browser, on a laptop, and on a real JETANK robot. |
+| 🤖 **[Introduction to Robotics](#introduction-to-robotics)** | Lecture notes, 30 in-class activities, **eight complete projects** and the **[SenSym](https://sensym.ai) Robot Simulator**: real Python, several robots, a scene builder and a narrated tour, all in the browser. The same basic commands drive a real JETANK robot. |
 | ⚙️ **[Principles of Compiler Design](#principles-of-compiler-design)** | Six compilers, each the previous one with a new language feature threaded through all six phases — plus starter code for every topic. |
 | 🔬 **[R-Pi AI Camera Workshop](#r-pi-ai-camera-workshop)** | An eight-topic hardware workshop: capture, streaming, on-camera inference, and recording on a Raspberry Pi AI Camera. |
 | ☁️ **[Cloud Deployment](#cloud-deployment-survey)** | A survey of different deployment stacks (Azure, Vercel, Render, Railway, TF.js). Not tied to any one course. |
@@ -367,6 +367,7 @@ The [`Introduction to Robotics/`](./Introduction%20to%20Robotics) course builds 
 - **[`Tutorials/`](./Introduction%20to%20Robotics/Tutorials)** - lecture notes, exercises, one-idea pages, the browser simulator, and 30 in-class starter files
 - **[`Project Templates/`](./Introduction%20to%20Robotics/Project%20Templates)** - eight complete, tested projects, one per topic
 - **[`jetank_lab.py`](./Introduction%20to%20Robotics/Tutorials/inclass/jetank_lab.py)** - one small library with two bodies: a simulated robot and the real Waveshare JETANK
+- **[SenSym Robot Simulator](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Simulator/Robot_Simulator.html)** - six camera views, physics, a scene builder for mazes, tunnels and ramps, robots that grab and move things, and a tour with a voice. © 2026 [SenSym, LLC](https://sensym.ai) and Isac Artzi
 
 | Topic | Subject | Weeks | Pages | Project |
 |---|---|---|---|---|

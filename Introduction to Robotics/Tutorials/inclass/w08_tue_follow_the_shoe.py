@@ -8,9 +8,10 @@ The file checks your work and stops at the first TODO that is not finished.
 Install once:  pip install numpy pillow matplotlib
 Run:           python w08_tue_follow_the_shoe.py
 
-Simulator or robot? The same file does both. On your laptop it drives a simulated robot.
-Upload it to the robot together with jetank_lab.py, and it drives the real one.
-                                                                     Created by Isac Artzi
+Simulator or robot? Both. On your laptop this file drives a simulated robot. Upload it to the
+robot together with jetank_lab.py, and the real one moves too. Checks that need a prepared
+scene always use the simulator, so they also work there.
+                                             © 2026 SenSym, LLC and Isac Artzi
 """
 import numpy as np
 import matplotlib
@@ -68,15 +69,18 @@ step(1, "Bearing", lambda: [bearing(0), bearing(112), bearing(168)], lambda r: n
 step(2, "Speed", lambda: [cruise(30), cruise(100), cruise(5)], lambda r: np.allclose(r, [0, .35, -.25]), "jl.clamp(0.012 * (distance - KEEP), -0.25, 0.35)")
 step(3, "Two tracks", lambda: tracks(.3, .5, .2), lambda r: np.allclose(r, (.4, .2)), "return speed + kp * error, speed - kp * error")
 START = {"world": "follow", "start": (40.0, 90.0, -22.0)}          # the shoe is on the left side of the first picture
-bot = jl.connect(**START)
+bot = jl.connect("sim", **START)
 seen = step(4, "Follow", lambda: follow(bot, KP), lambda s: len(s) > 20 and s[-1] < 75, "Four short lines. The robot must stay closer than 75 cm.")
 bot.close()
 print("\n  KP = %.2f:  first distance %.0f cm, last distance %.0f cm (we wanted %.0f)" % (KP, seen[0], seen[-1], KEEP))
 
-if bot.mode == "sim":
+if jl.on_robot():                                # now for real: a dark shoe on a light floor
+    with jl.connect() as real:
+        follow(real, KP)
+else:
     fig, ax = plt.subplots(figsize=(8, 4))
     for kp, color in ((0.05, "#c9a227"), (KP, "#1f4e5f"), (1.9, "#c2571a")):
-        b = jl.connect(**START); follow(b, kp, 7)
+        b = jl.connect("sim", **START); follow(b, kp, 7)
         ax.plot([r["t"] for r in b.rows], [r["error"] for r in b.rows], ".-", lw=2, color=color, label="KP = %.2f" % kp)
     ax.axhline(0, color="#999", lw=1); ax.set(xlabel="time (s)", ylabel="error (-1 left ... +1 right)", title="Too lazy, just right, too nervous", ylim=(-1.05, 1.05)); ax.legend()
     fig.tight_layout(); fig.savefig("w08_three_robots.png", dpi=120); print("  Chart saved as w08_three_robots.png")
