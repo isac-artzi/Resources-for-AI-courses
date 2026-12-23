@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SenSym Robot Simulator: for instructors</title><link rel="icon" href="https://sensym.ai/SenSym%20Logo.png">
+<!-- © 2026 SenSym, LLC and Isac Artzi. The script is classroom/classroom.js -->
+<link rel="stylesheet" href="core/style.css"><link rel="stylesheet" href="classroom/classroom.css">
+</head><body class="plain">
+<header><a id="brand" href="https://sensym.ai/" target="_blank" rel="noopener"><img src="https://sensym.ai/SenSym%20Logo.png" alt="SenSym" width="60" height="50"></a><h1>Robot Simulator: for instructors</h1><span class="gap"></span><a class="quiet" href="Robot_Simulator.html">Open the simulator</a></header>
+<div class="wide">
+<section class="panel"><h2>1. Make a link for an assignment</h2>
+<p>Students who open the link get the program that you choose. Locked commands stop the program with a friendly message.</p>
+<label class="field">Program<select id="program"></select></label>
+<label class="field">Task, shown above the program (may stay empty)<textarea id="task" rows="2" maxlength="600" placeholder="Reach the green field with fewer than 3 bumps."></textarea></label>
+<fieldset><legend>Locked commands</legend><div id="locks"></div></fieldset>
+<label class="field">The link<textarea id="link" rows="3" readonly></textarea></label>
+<div class="row"><button class="go" id="copy">Copy the link</button><a id="try" target="_blank" rel="noopener">Try it</a><span id="copied" class="dim" role="status"></span></div></section>
+<section class="panel"><h2>2. Collect results</h2>
+<p>Students choose More, then Export my results, and hand in the file. Open all files here. They are read in this browser and sent nowhere.</p>
+<input type="file" id="files" multiple accept=".json" aria-label="Result files"><div id="message" role="status"></div><div id="results"></div>
+<p class="dim">A result file is an ordinary text file, so a student can change it. The program is part of the file: “Open” loads it into the simulator, and one click on Run shows whether the stars are real.</p></section>
+</div>
+<footer>© 2026 <a href="https://sensym.ai/" target="_blank" rel="noopener">SenSym, LLC</a> and Isac Artzi</footer>
+<script src="modules.js"></script><script src="core/link.js"></script><script src="data/programs.js"></script><script src="data/challenges.js"></script><script src="classroom/classroom.js"></script>
+</body></html>
