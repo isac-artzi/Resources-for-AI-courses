@@ -2,7 +2,7 @@
 
 ## ▶ [Open the course](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/) · [Open the robot simulator](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Simulator/Robot_Simulator.html)
 
-Eight topics from the first safe movement to a robot that recognizes what it sees, with 30 in-class activities and eight complete projects. Everything runs in three places without changes: in the browser, on a laptop, and on a real [Waveshare JETANK](https://www.waveshare.com/product/robotics/mobile-robots/jetson-series-ai-robots/jetank-ai-kit.htm).
+Eight topics from the first safe movement to a robot that recognizes what it sees, with 30 in-class activities and eight complete projects. Every activity runs in the browser, on a laptop, and on a real [Waveshare JETANK](https://www.waveshare.com/product/robotics/mobile-robots/jetson-series-ai-robots/jetank-ai-kit.htm).
 
 The tutorial files in this folder are HTML. **Use the links** - github.com displays `.html` files as source code.
 
@@ -20,7 +20,8 @@ The tutorial files in this folder are HTML. **Use the links** - github.com displ
 ## In this folder
 
 - [`Tutorials/`](./Tutorials) - lecture notes, exercises, big idea pages, the browser simulator (source files)
-- [`Tutorials/inclass/`](./Tutorials/inclass) - 30 starter files with TODOs, and `jetank_lab.py`, the robot library
+- [`Tutorials/inclass/`](./Tutorials/inclass) - 30 starter files with TODOs, and the robot library: `jetank_lab.py` (simulated and real robot), `jetank_world.py` and `jetank_eye.py` (scenes and camera of the simulator)
+- [`Tutorials/Simulator/`](./Tutorials/Simulator) - the SenSym Robot Simulator: `Robot_Simulator.html`, its scripts, example programs, and the recorded voice of the tour
 - [`Project Templates/`](./Project%20Templates) - eight complete, tested projects
 
 ## One library, two bodies
@@ -36,12 +37,42 @@ picture = bot.frame()   # 224 x 224 x 3, RGB
 
 Needs only `numpy`, `pillow` and `matplotlib`. Works with Python 3.6 (the robot) and newer.
 
+## The SenSym Robot Simulator
+
+[**Open it**](https://isac-artzi.github.io/Resources-for-AI-courses/introduction-to-robotics/Simulator/Robot_Simulator.html) and press **Demo** for a narrated tour of about two and a half minutes. For a screen that repeats the tour by itself, add `?demo=1` to the address.
+
+- Real Python in the browser, nothing to install
+- Six camera views, a map with positions, and the current action of every robot
+- A scene builder: mazes, tunnels, ramps, bridges, trees, cubes to grab, several robots
+- Physics for pushing, weight, slopes, rolling, falling and collisions
+- Eight example programs and the 30 class activities in one menu
+
+Build a scene with the mouse, or write it in Python:
+
+```python
+world = jl.World(size=(240, 180))
+ada = world.robot("Ada", 40, 90)
+cube = world.cube(120, 130)
+world.narrate("Watch how Ada finds the cube", show="ada.pick")   # speaks, with subtitles
+ada.pick(cube)
+ada.place(200, 60)
+```
+
+**Simulator or real robot?** `forward`, `turn`, `drive`, `frame`, `arm_to`, `gripper`, `look`, `battery` and the logs are the same on both. `World`, `go_to`, `pick`, `place`, `follow`, `see`, `depth`, `narrate`, camera pan and zoom exist only in the simulator: it knows where everything is, the real robot does not.
+
 The simulator is a teaching model: its speeds, errors and pictures are plausible, not measured from a real JETANK. Calibrate every real robot first (Week 3).
 
-## Credits
+## Copyright and origin
 
+© 2026 SenSym, LLC and Isac Artzi. SenSym™ is a trademark of [SenSym, LLC](https://sensym.ai).
+
+The simulator, the robot library, the activities and the projects were developed by SenSym and Isac Artzi. Nothing in them was taken from proprietary sources. The license is the one of [this repository](../README.md#license).
+
+They build on open source software:
+
+- On the robot, `jetank_lab.py` calls the makers' libraries [JETANK](https://github.com/waveshare/JETANK) (MIT license) and [JetBot](https://github.com/NVIDIA-AI-IOT/jetbot). The length of the arm links comes from the JETANK library
+- The simulator runs on [Pyodide](https://pyodide.org), [Three.js](https://threejs.org), [CodeMirror](https://codemirror.net), NumPy, Pillow and Matplotlib
+- The recorded voice of the tour was made with the open [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) speech model
 - The connection steps follow the student guide that our lab assistant Audrey wrote while testing the robots
-- On the robot, `jetank_lab.py` calls the makers' open source libraries: [JETANK](https://github.com/waveshare/JETANK) (MIT license) and [JetBot](https://github.com/NVIDIA-AI-IOT/jetbot)
-- The browser simulator uses [Pyodide](https://pyodide.org), [Three.js](https://threejs.org) and [CodeMirror](https://codemirror.net)
 
-Created by Isac Artzi.
+JETANK is a product of Waveshare. SenSym is not affiliated with Waveshare.
