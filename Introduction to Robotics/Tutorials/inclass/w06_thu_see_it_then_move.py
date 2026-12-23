@@ -8,9 +8,10 @@ The file checks your work and stops at the first TODO that is not finished.
 Install once:  pip install numpy pillow matplotlib
 Run:           python w06_thu_see_it_then_move.py
 
-Simulator or robot? The same file does both. On your laptop it drives a simulated robot.
-Upload it to the robot together with jetank_lab.py, and it drives the real one.
-                                                                     Created by Isac Artzi
+Simulator or robot? Both. On your laptop this file drives a simulated robot. Upload it to the
+robot together with jetank_lab.py, and the real one moves too. Checks that need a prepared
+scene always use the simulator, so they also work there.
+                                             © 2026 SenSym, LLC and Isac Artzi
 """
 import numpy as np
 # --- the robot library of this course: from this folder, or downloaded once ---
@@ -26,7 +27,7 @@ BALL_CM, TRIGGER = 7.0, 6 * jl.INCH              # react at 6 inches or closer
 # the lab aide holds a red ball at 45 cm, then moves it to 13 cm
 aide = [jl.thing("ball", ahead=45, base=6.5, color="red", **{"from": 0.5, "to": 3.0}),
         jl.thing("ball", ahead=13, base=6.5, color="red", **{"from": 3.0, "to": 5.0})]
-bot = jl.connect(world=aide)
+bot = jl.connect(world=aide)                     # on the real robot, your partner is the aide
 
 
 def look():
@@ -53,8 +54,8 @@ def react():
     return None      # <- your code here
 
 
-step(1, "One look", look, lambda d: d == 999, "Nothing is there at the start, so look() must return 999.")
-step(2, "Calm look", calm_look, lambda d: d > 20, "np.median([look() for _ in range(3)])")
+step(1, "One look", look, lambda d: d == 999, "Nothing red may be in front of the camera at the start, so look() must return 999.")
+step(2, "Calm look", calm_look, lambda d: d is not None and d > 20, "np.median([look() for _ in range(3)])")
 step(3, "States", lambda: [next_state("WAIT", 40), next_state("WAIT", 10), next_state("REACT", 10), next_state("DONE", 5)], lambda r: r == ["WAIT", "REACT", "DONE", "DONE"], "Only WAIT looks at the distance.")
 
 state, bot.rows = "WAIT", []
