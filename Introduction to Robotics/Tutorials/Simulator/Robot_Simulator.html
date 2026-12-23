@@ -2,13 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SenSym Robot Simulator</title><link rel="icon" href="https://sensym.ai/SenSym%20Logo.png">
 <!-- A browser simulator for the Waveshare JETANK. Real Python (Pyodide) runs jetank_lab.py and jetank_world.py, Three.js shows what happened.
-     sim_models.js: robots, objects, rooms. sim_view.js: cameras and playback. sim_build.js: scene builder. sim_app.js: editor and Python. sim_voice.js: narration.
+     modules.js lists all parts, DEVELOPERS.md explains them.
      © 2026 SenSym, LLC and Isac Artzi. Developed by SenSym and Isac Artzi, https://sensym.ai. Nothing was taken from proprietary sources. -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css"><link rel="stylesheet" href="sim_style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css"><link rel="stylesheet" href="core/style.css">
 </head><body>
 <header><a id="brand" href="https://sensym.ai/" target="_blank" rel="noopener" title="SenSym: the opposite of a black box"><img src="https://sensym.ai/SenSym%20Logo.png" alt="SenSym" width="60" height="50"></a><h1>Robot Simulator</h1><label class="pick"><span>Program</span><select id="prog"></select></label>
 <button id="run" class="go" disabled>▶ Run</button><button id="stop" class="stop" hidden>■ Stop</button><button id="demo">Demo</button><span id="status" role="status">Loading Python…</span>
-<span class="gap"></span><button id="reset" class="quiet" title="Load the original program again">Start over</button><button id="save" class="quiet">Download .py</button><button id="about" class="quiet">About</button></header>
+<span class="gap"></span><button id="share" class="quiet">Share</button><span class="menu"><button id="more" class="quiet" aria-haspopup="menu" aria-expanded="false">More ▾</button><span id="menu" role="menu" hidden></span></span></header>
 <main><section id="left">
 <div id="bar" role="toolbar" aria-label="Cameras"><div class="seg" id="views"><button data-v="orbit">Free</button><button data-v="top">Bird's-eye</button><button data-v="follow">Follow</button><button data-v="robot">Robot</button><button data-v="studio">Studio</button><button data-v="split">4 views</button></div>
 <div class="seg" id="toggles"><button data-t="map" title="Map and positions">Positions</button><button data-t="labels" title="What every robot is doing now">Actions</button><button data-t="paths" title="The path of every robot">Paths</button><button data-t="inset" title="The camera of the chosen robot">Camera</button></div>
@@ -20,8 +20,8 @@
 <div id="caption" style="display:none"></div><div id="hint" hidden></div><button id="sound" hidden>▶ Turn on the voice</button></div>
 <div id="play"><button id="pp">Play</button><input id="seek" type="range" min="0" max="1" step="0.0005" value="0" aria-label="Time"><select id="speed" aria-label="Replay speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option><option value="10">10x</option></select><select id="which" aria-label="Which run" hidden></select><button id="voice" hidden>Voice on</button></div>
 <pre id="out" aria-live="polite" tabindex="0"></pre></section>
-<section id="right"><div id="tabs" role="tablist"><button role="tab" data-p="code" class="on">Program</button><button role="tab" data-p="build">Scene builder</button><button role="tab" data-p="help">Commands</button></div>
-<div id="p-code" class="page"><div id="edit"></div><div id="files"></div></div><div id="p-build" class="page" hidden></div><div id="p-help" class="page" hidden></div></section></main>
+<section id="right"><div id="tabs" role="tablist" aria-label="Tools"></div>
+<div id="pages"><div id="p-code" class="page"><div id="edit"></div><div id="files"></div></div></div><div id="live" class="hidden" aria-live="polite"></div></section></main>
 <footer>© 2026 <a href="https://sensym.ai/" target="_blank" rel="noopener">SenSym, LLC</a> and Isac Artzi · <a href="https://sensym.ai/products.html" target="_blank" rel="noopener">More from SenSym</a> · <button id="about2">About and copyright</button></footer>
 <dialog id="box" aria-labelledby="boxh"><a href="https://sensym.ai/" target="_blank" rel="noopener"><img src="https://sensym.ai/SenSym%20Logo.png" alt="SenSym" width="190" height="158"></a><h2 id="boxh">SenSym Robot Simulator</h2><p class="tag">The opposite of a black box</p>
 <p>Real Python drives simulated Waveshare JETANK robots in your browser. Your programs stay on your computer.</p>
@@ -38,6 +38,6 @@ import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js"
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 Object.assign(window,{THREE,RoundedBoxGeometry,RoomEnvironment});
 /* Plain scripts, one after the other: they also load when this page is opened from a folder. */
-const list=["voice/index.js","sim_models.js","sim_view.js","sim_voice.js","sim_build.js","sim_app.js"];if(location.protocol=="file:")list.unshift("offline/files_1.js","offline/files_2.js","offline/files_3.js","offline/files_4.js","offline/files_5.js");
-for(const f of list)await new Promise((ok,no)=>{const s=document.createElement("script");s.src=f;s.onload=ok;s.onerror=()=>no(new Error("Could not load "+f));document.body.appendChild(s)}).catch(e=>{document.getElementById("status").textContent=e.message});
+const load=f=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=f;s.onload=ok;s.onerror=()=>no(new Error("Could not load "+f));document.body.appendChild(s)});
+try{await load("modules.js");if(location.protocol=="file:"){await load("offline/index.js");for(const f of window.SIM_OFFLINE)await load(f)}for(const f of window.SIM_MODULES)await load(f);Sim.start()}catch(e){document.getElementById("status").textContent=e.message}
 </script></body></html>
